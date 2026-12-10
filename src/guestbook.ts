@@ -2,41 +2,91 @@ import { createClient } from '@supabase/supabase-js'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 
 type Draft = { name: string; message: string }
-type Submission = Draft & { submission_id: string }
-type Entry = Draft & { id: number }
+type Submission = Draft & { id: string; password: string }
+type Entry = Draft & { id: number; can_delete?: boolean }
+type DeleteResult = 'deleted' | 'gone' | 'wrong_password' | 'try_later' | 'no_password'
 type Database = {
   public: {
     Tables: {
       guestbook_entries: {
         Row: Entry & { submission_id: string; created_at: string }
-        Insert: Submission
+        Insert: Draft & { submission_id: string }
         Update: never
         Relationships: []
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      guestbook_post_note: {
+        Args: { p_submission_id: string; p_name: string; p_message: string; p_password: string }
+        Returns: Entry[]
+      }
+      guestbook_delete_note: { Args: { p_id: number; p_password: string }; Returns: DeleteResult }
+    }
   }
 }
 
 const pageSize = 24
-const entryFields = 'id, name, message'
+const basicFields = 'id, name, message'
+const entryFields = 'id, name, message, can_delete'
+const emptyBoard = '첫 포스트잇을 붙여 주세요.'
+
+function validPassword(password: string) {
+  return [...password].length >= 6 && new TextEncoder().encode(password).length <= 72 && Boolean(password.trim())
+}
 
 export function createGuestbook(root: HTMLElement) {
   const form = root.querySelector<HTMLFormElement>('.guestbook-form')!
+  const compose = root.querySelector<HTMLDialogElement>('.guestbook-compose')!
+  const start = root.querySelector<HTMLButtonElement>('.guestbook-start')!
+  const close = root.querySelector<HTMLButtonElement>('.guestbook-close')!
+  const reset = form.querySelector<HTMLButtonElement>('button[type="reset"]')!
+  const home = root.querySelector<HTMLAnchorElement>('.guestbook-header a')!
+  const farewell = root.querySelector<HTMLElement>('.guestbook-farewell')!
   const nameField = form.querySelector<HTMLInputElement>('#guestbook-name')!
   const messageField = form.querySelector<HTMLTextAreaElement>('#guestbook-message')!
-  const submit = form.querySelector<HTMLButtonElement>('button')!
+  const passwordField = form.querySelector<HTMLInputElement>('#guestbook-password')!
+  const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
   const formStatus = form.querySelector<HTMLElement>('[data-guestbook-form-status]')!
   const listStatus = root.querySelector<HTMLElement>('[data-guestbook-list-status]')!
+  const announcement = root.querySelector<HTMLElement>('[data-guestbook-announcement]')!
   const notes = root.querySelector<HTMLUListElement>('.guestbook-notes')!
   const more = root.querySelector<HTMLButtonElement>('.guestbook-more')!
   const url = import.meta.env.VITE_SUPABASE_URL?.trim()
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+  let leaving = 0
+  let posting = false
+  let submission: Submission | undefined
+
+  start.addEventListener('click', () => {
+    compose.showModal()
+    nameField.focus()
+  })
+  close.addEventListener('click', () => compose.close())
+  compose.addEventListener('cancel', (event) => { if (posting) event.preventDefault() })
+  form.addEventListener('reset', () => {
+    submission = undefined
+    formStatus.textContent = ''
+  })
+  home.addEventListener('click', (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    event.preventDefault()
+    if (leaving) return
+    farewell.hidden = false
+    leaving = window.setTimeout(() => { window.location.hash = home.hash }, 480)
+  })
+
+  function leave() {
+    window.clearTimeout(leaving)
+    leaving = 0
+    farewell.hidden = true
+    if (compose.open) compose.close()
+  }
 
   if (!url || !key?.startsWith('sb_publishable_')) {
     listStatus.textContent = '방명록 연결을 준비하고 있어요.'
-    return { setActive() {} }
+    formStatus.textContent = listStatus.textContent
+    return { setActive(active: boolean) { if (!active) leave() } }
   }
 
   const supabase = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
@@ -44,21 +94,110 @@ export function createGuestbook(root: HTMLElement) {
   let loadRequest: AbortController | undefined
   let nextBefore: number | undefined
   let retryLatest = false
-  let submission: Submission | undefined
+  let supportsDeletion: boolean | undefined
+  let deleteControls = 0
   const entries = new Map<number, HTMLLIElement>()
-  submit.disabled = false
+  const deletedEntries = new Set<number>()
+  const liveEntries = new Set<number>()
+
+  function removeEntry(id: number) {
+    deletedEntries.add(id)
+    liveEntries.delete(id)
+    const note = entries.get(id)
+    if (note?.contains(document.activeElement)) start.focus()
+    note?.remove()
+    entries.delete(id)
+    if (!entries.size) listStatus.textContent = emptyBoard
+  }
+
+  function addDeleteControls(note: HTMLLIElement, entry: Entry) {
+    const toggle = document.createElement('button')
+    toggle.className = 'guestbook-note-toggle'
+    toggle.type = 'button'
+    toggle.textContent = entry.name
+    toggle.setAttribute('aria-label', `${entry.name}님의 포스트잇 메뉴`)
+    toggle.setAttribute('aria-expanded', 'false')
+    note.prepend(toggle)
+
+    const actions = document.createElement('div')
+    actions.className = 'guestbook-note-actions'
+    actions.id = `guestbook-note-actions-${++deleteControls}`
+    actions.hidden = true
+    toggle.setAttribute('aria-controls', actions.id)
+    actions.innerHTML = `
+      <button class="guestbook-button" type="button">지우기</button>
+      <form class="guestbook-delete-form" aria-label="포스트잇 삭제" hidden>
+        <input type="password" aria-label="삭제 비밀번호" placeholder="비밀번호" autocomplete="off" required minlength="6" maxlength="72">
+        <button class="guestbook-button" type="submit">삭제</button>
+        <p class="guestbook-status" role="status"></p>
+      </form>
+    `
+    note.append(actions)
+    const openDelete = actions.querySelector<HTMLButtonElement>('button')!
+    const deleteForm = actions.querySelector<HTMLFormElement>('form')!
+    const deletePassword = deleteForm.querySelector<HTMLInputElement>('input')!
+    const deleteButton = deleteForm.querySelector<HTMLButtonElement>('button')!
+    const deleteStatus = deleteForm.querySelector<HTMLElement>('[role="status"]')!
+
+    toggle.addEventListener('click', () => {
+      if (deleteButton.disabled) return
+      actions.hidden = !actions.hidden
+      toggle.setAttribute('aria-expanded', String(!actions.hidden))
+      deleteForm.hidden = true
+      openDelete.hidden = false
+      deleteStatus.textContent = ''
+      deleteForm.reset()
+    })
+    note.addEventListener('click', (event) => {
+      if (event.target === note || event.target === note.querySelector('p')) toggle.click()
+    })
+    openDelete.addEventListener('click', () => {
+      openDelete.hidden = true
+      deleteForm.hidden = false
+      deletePassword.focus()
+    })
+    deleteForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      if (deleteButton.disabled) return
+      if (!validPassword(deletePassword.value)) {
+        deleteStatus.textContent = '비밀번호를 확인해 주세요.'
+        return
+      }
+      deleteButton.disabled = deletePassword.readOnly = true
+      deleteStatus.textContent = '포스트잇을 지우고 있어요…'
+      try {
+        const { data, error } = await supabase.rpc('guestbook_delete_note', { p_id: entry.id, p_password: deletePassword.value })
+        if (error) throw error
+        if (data === 'deleted' || data === 'gone') {
+          removeEntry(entry.id)
+          announcement.textContent = '포스트잇을 지웠어요.'
+        } else {
+          deleteStatus.textContent = data === 'try_later' ? '1분 뒤 다시 시도해 주세요.' : data === 'no_password' ? '삭제 비밀번호가 없는 포스트잇이에요.' : '비밀번호가 맞지 않아요.'
+        }
+      } catch {
+        deleteStatus.textContent = '삭제를 확인하지 못했어요. 다시 시도해 주세요.'
+      } finally {
+        deleteButton.disabled = deletePassword.readOnly = false
+        deletePassword.value = ''
+      }
+    })
+  }
 
   function addEntry(entry: Entry, animate = false) {
-    if (entries.has(entry.id)) return
+    if (entries.has(entry.id) || deletedEntries.has(entry.id)) return
     const note = document.createElement('li')
     note.className = animate ? 'guestbook-note guestbook-note-new' : 'guestbook-note'
-    note.dataset.paper = String(entry.id % 4)
+    note.dataset.paper = String(entry.id % 3)
     const message = document.createElement('p')
     message.textContent = entry.message
-    const name = document.createElement('p')
-    name.className = 'guestbook-note-name'
-    name.textContent = entry.name
-    note.append(message, name)
+    note.append(message)
+    if (entry.can_delete) addDeleteControls(note, entry)
+    else {
+      const name = document.createElement('p')
+      name.className = 'guestbook-note-name'
+      name.textContent = entry.name
+      note.prepend(name)
+    }
 
     const following = [...entries.keys()].reduce((closest, id) => id < entry.id && id > closest ? id : closest, 0)
     notes.insertBefore(note, entries.get(following) ?? null)
@@ -72,18 +211,37 @@ export function createGuestbook(root: HTMLElement) {
     more.disabled = true
     listStatus.textContent = '방명록을 불러오고 있어요…'
     try {
-      let query = supabase.from('guestbook_entries').select(entryFields).order('id', { ascending: false }).limit(pageSize + 1)
+      let query = supabase.from('guestbook_entries').select(supportsDeletion === false ? basicFields : entryFields).order('id', { ascending: false }).limit(pageSize + 1)
       if (before !== undefined) query = query.lt('id', before)
-      const { data, error } = await query.abortSignal(request.signal)
+      const { data, error } = await query.abortSignal(request.signal).overrideTypes<Entry[], { merge: false }>()
       if (request.signal.aborted) return
+      if (supportsDeletion !== false && error?.code === '42703' && error.message.includes('can_delete')) {
+        supportsDeletion = false
+        await loadEntries(before)
+        return
+      }
       if (error) throw error
+      supportsDeletion ??= true
+      passwordField.hidden = !supportsDeletion
+      passwordField.required = supportsDeletion
+      submit.disabled = posting
 
-      for (const entry of data.slice(0, pageSize)) addEntry(entry)
+      const page = data.slice(0, pageSize)
+      if (before === undefined) {
+        const ids = new Set(page.map(entry => entry.id))
+        for (const [id, note] of entries) {
+          if (ids.has(id) || liveEntries.has(id)) continue
+          if (note.contains(document.activeElement)) start.focus()
+          note.remove()
+          entries.delete(id)
+        }
+      }
+      for (const entry of page) addEntry(entry)
       nextBefore = data.length > pageSize ? data[pageSize - 1].id : undefined
       retryLatest = false
       more.hidden = nextBefore === undefined
       more.textContent = '이전 방명록 더 보기'
-      listStatus.textContent = entries.size ? '' : '첫 포스트잇을 붙여 주세요.'
+      listStatus.textContent = entries.size ? '' : emptyBoard
     } catch {
       if (request.signal.aborted) return
       retryLatest = before === undefined
@@ -101,46 +259,80 @@ export function createGuestbook(root: HTMLElement) {
     if (submit.disabled) return
     const name = nameField.value.trim()
     const message = messageField.value.trim()
+    const password = supportsDeletion ? passwordField.value : ''
     if (!name || !message) {
       formStatus.textContent = '이름과 하고 싶은 말을 모두 적어 주세요.'
       const emptyField = name ? messageField : nameField
       emptyField.focus()
       return
     }
-
-    if (submission?.name !== name || submission.message !== message) {
-      submission = { submission_id: crypto.randomUUID(), name, message }
+    if (supportsDeletion && !validPassword(password)) {
+      formStatus.textContent = '삭제 비밀번호는 6자 이상, 영문·숫자 기준 72자 이하로 적어 주세요.'
+      passwordField.focus()
+      return
     }
-    submit.disabled = nameField.readOnly = messageField.readOnly = true
+
+    if (submission?.name !== name || submission.message !== message || submission.password !== password) {
+      submission = { id: crypto.randomUUID(), name, message, password }
+    }
+    posting = submit.disabled = reset.disabled = close.disabled = true
+    nameField.readOnly = messageField.readOnly = passwordField.readOnly = true
     formStatus.textContent = '포스트잇을 저장하고 있어요…'
     try {
-      const table = supabase.from('guestbook_entries')
-      const { data, error } = await table.upsert(submission, { onConflict: 'submission_id', ignoreDuplicates: true }).select(entryFields).maybeSingle()
-      if (error) throw error
-      let entry = data
-      if (!entry) {
-        const saved = await table.select(entryFields).eq('submission_id', submission.submission_id).single()
-        if (saved.error) throw saved.error
-        entry = saved.data
+      let entry: Entry
+      if (supportsDeletion) {
+        const { data, error } = await supabase.rpc('guestbook_post_note', {
+          p_submission_id: submission.id,
+          p_name: name,
+          p_message: message,
+          p_password: password,
+        }).single()
+        if (error) throw error
+        entry = data
+      } else {
+        const table = supabase.from('guestbook_entries')
+        const { data, error } = await table.upsert({ submission_id: submission.id, name, message }, { onConflict: 'submission_id', ignoreDuplicates: true }).select(basicFields).maybeSingle()
+        if (error) throw error
+        if (data) entry = data
+        else {
+          const saved = await table.select(basicFields).eq('submission_id', submission.id).single()
+          if (saved.error) throw saved.error
+          entry = saved.data
+        }
       }
-      addEntry(entry, true)
-      submission = undefined
+      if (channel) {
+        liveEntries.add(entry.id)
+        addEntry(entry, true)
+        if (listStatus.textContent === emptyBoard) listStatus.textContent = ''
+        announcement.textContent = '포스트잇을 붙였어요.'
+      }
       form.reset()
-      formStatus.textContent = '포스트잇을 붙였어요.'
-      if (listStatus.textContent === '첫 포스트잇을 붙여 주세요.') listStatus.textContent = ''
+      if (compose.open) compose.close()
     } catch {
-      formStatus.textContent = '저장을 확인하지 못했어요. 잠시 후 ‘작성하기’를 다시 눌러 주세요.'
+      formStatus.textContent = '저장을 확인하지 못했어요. 잠시 후 ‘포스팅’을 다시 눌러 주세요.'
     } finally {
-      submit.disabled = nameField.readOnly = messageField.readOnly = false
+      posting = reset.disabled = close.disabled = false
+      nameField.readOnly = messageField.readOnly = passwordField.readOnly = false
+      submit.disabled = supportsDeletion === undefined
     }
   })
 
   return { setActive(active: boolean) {
     if (!active) {
+      leave()
       loadRequest?.abort()
       const previousChannel = channel
       channel = undefined
-      if (previousChannel) void supabase.removeChannel(previousChannel)
+      if (previousChannel) {
+        void supabase.removeChannel(previousChannel)
+        entries.clear()
+        deletedEntries.clear()
+        liveEntries.clear()
+        notes.replaceChildren()
+        more.hidden = true
+        supportsDeletion = undefined
+        submit.disabled = true
+      }
       return
     }
     if (channel) return
@@ -150,11 +342,17 @@ export function createGuestbook(root: HTMLElement) {
     currentChannel
       .on<Entry>('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guestbook_entries' }, ({ new: entry }) => {
         if (channel !== currentChannel) return
+        liveEntries.add(entry.id)
         addEntry(entry, true)
-        if (listStatus.textContent === '첫 포스트잇을 붙여 주세요.') listStatus.textContent = ''
+        if (listStatus.textContent === emptyBoard) listStatus.textContent = ''
+      })
+      .on<Entry>('postgres_changes', { event: 'DELETE', schema: 'public', table: 'guestbook_entries' }, ({ old: entry }) => {
+        if (channel === currentChannel && entry.id !== undefined) removeEntry(entry.id)
       })
       .subscribe((status) => {
-        if (channel === currentChannel && status === 'SUBSCRIBED') void loadEntries()
+        if (channel !== currentChannel) return
+        if (status === 'SUBSCRIBED') void loadEntries()
+        else liveEntries.clear()
       })
     void loadEntries()
   } }

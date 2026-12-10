@@ -56,10 +56,10 @@ GitHub Pages는 HTML·이미지 같은 파일을 제공하는 서비스입니다
 
 ### 방명록 연결
 
-1. Supabase 프로젝트의 **SQL Editor → New query**에서 [방명록 SQL](supabase/migrations/20261210000000_create_guestbook_entries.sql)을 한 번 실행합니다. 방명록 테이블이 생성되고 익명 읽기·작성 및 실시간 추가가 활성화됩니다.
+1. Supabase 프로젝트의 **SQL Editor → New query**에서 [방명록 테이블 SQL](supabase/migrations/20261210000000_create_guestbook_entries.sql)과 [삭제 비밀번호 SQL](supabase/migrations/20261210010000_add_guestbook_note_passwords.sql)을 순서대로 한 번씩 실행합니다. 기존 사이트에서 테이블 SQL을 실행했다면 삭제 비밀번호 SQL만 실행합니다.
 2. Supabase 프로젝트의 **Connect**에서 Project URL과 Publishable key(`sb_publishable_…`)를 확인합니다. GitHub 저장소의 **Settings → Secrets and variables → Actions → Variables**에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`를 각각 등록합니다. 이 두 값은 브라우저에 포함되는 공개 설정값입니다.
 3. 변경 사항을 `main`에 푸시합니다. 코드가 이미 `main`에 있다면 **Actions → Deploy to GitHub Pages → Run workflow**를 실행해 설정값을 적용합니다.
-4. 배포 주소 끝에 `#guestbook`을 붙인 페이지를 두 탭에서 엽니다. 한 탭에서 새 글을 작성한 뒤 두 탭에 포스트잇이 생기는지, 새로고침해도 남아 있는지 확인합니다.
+4. 배포 주소 끝에 `#guestbook`을 붙인 페이지를 두 탭에서 엽니다. 한 탭에서 새 포스트잇을 붙이고 삭제한 뒤 두 탭에 변경이 반영되는지 확인합니다. 작성할 때 삭제 비밀번호를 입력합니다. 기존 포스트잇의 삭제는 Supabase Table Editor에서 관리합니다.
 
 로컬에서 연결하려면 `.env.example`을 `.env.local`로 복사한 뒤 같은 두 값을 채웁니다. 방명록은 GitHub Pages에서 Supabase의 Data API와 Realtime에 직접 연결합니다. [Supabase API 키 안내](https://supabase.com/docs/guides/getting-started/api-keys) · [Realtime 설정 안내](https://supabase.com/docs/guides/realtime/postgres-changes)
 

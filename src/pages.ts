@@ -65,7 +65,7 @@ export function setupPages(effects: Fireworks, bubbles: BubbleWrap, character: C
     document.title = titles[page]
     const night = document.querySelector('#page-first')!
     const color = page === 'sixteenth' ? '#111d2b' : page === 'fifteenth' ? '#153d38' : page === 'fourteenth' ? '#142b31' : page === 'twelfth' ? '#302438' : page === 'eleventh' ? '#eae2d5' : page === 'tenth' ? '#243a4c' : page === 'ninth' ? '#111725' : page === 'seventh' ? '#090d1b' : page === 'second' ? '#dce7eb' : page === 'third' ? '#eeefea' : page === 'fourth' ? '#f4f1e8' : page === 'sixth' ? '#f6f2e9' : page === 'fifth' ? '#f6f1e8' : night.classList.contains('is-day') ? '#b8ddeb' : '#070d1e'
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page === 'guestbook' ? '#111b2c' : color)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page === 'guestbook' ? '#000000' : color)
   }
   const menu = document.querySelector<HTMLDetailsElement>('.page-menu')!
   for (const button of buttons) button.addEventListener('click', () => { window.location.hash = button.dataset.page!; menu.open = false; menu.querySelector('summary')?.focus() })
