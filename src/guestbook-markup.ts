@@ -36,6 +36,8 @@ export const guestbookMarkup = `
       <div class="guestbook-stack" aria-hidden="true"></div>
     </dialog>
     <p class="sr-only" data-guestbook-announcement role="status"></p>
-    <div class="guestbook-farewell" aria-hidden="true" hidden><span>Thanks for visiting</span></div>
+    <dialog class="guestbook-farewell" aria-labelledby="guestbook-farewell-title">
+      <h2 id="guestbook-farewell-title">Thanks for visiting</h2>
+    </dialog>
   </main>
 `

@@ -42,7 +42,7 @@ export function createGuestbook(root: HTMLElement) {
   const close = root.querySelector<HTMLButtonElement>('.guestbook-close')!
   const reset = form.querySelector<HTMLButtonElement>('button[type="reset"]')!
   const home = root.querySelector<HTMLAnchorElement>('.guestbook-header a')!
-  const farewell = root.querySelector<HTMLElement>('.guestbook-farewell')!
+  const farewell = root.querySelector<HTMLDialogElement>('.guestbook-farewell')!
   const nameField = form.querySelector<HTMLInputElement>('#guestbook-name')!
   const messageField = form.querySelector<HTMLTextAreaElement>('#guestbook-message')!
   const passwordField = form.querySelector<HTMLInputElement>('#guestbook-password')!
@@ -68,18 +68,24 @@ export function createGuestbook(root: HTMLElement) {
     submission = undefined
     formStatus.textContent = ''
   })
+  const returnHome = () => { window.location.hash = home.hash }
   home.addEventListener('click', (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     if (leaving) return
-    farewell.hidden = false
-    leaving = window.setTimeout(() => { window.location.hash = home.hash }, 480)
+    farewell.showModal()
+    const duration = Number.parseFloat(getComputedStyle(farewell).getPropertyValue('--guestbook-outro-ms')) || 2400
+    leaving = window.setTimeout(returnHome, duration)
+  })
+  farewell.addEventListener('cancel', (event) => {
+    event.preventDefault()
+    returnHome()
   })
 
   function leave() {
     window.clearTimeout(leaving)
     leaving = 0
-    farewell.hidden = true
+    if (farewell.open) farewell.close()
     if (compose.open) compose.close()
   }
 
@@ -204,6 +210,27 @@ export function createGuestbook(root: HTMLElement) {
     entries.set(entry.id, note)
   }
 
+  function attachPostedNote(entry: Entry, origin: DOMRect | undefined) {
+    addEntry(entry, !origin)
+    const note = entries.get(entry.id)
+    if (!origin || !note) return
+
+    note.classList.remove('guestbook-note-new')
+    let target = note.getBoundingClientRect()
+    if (target.bottom <= 0 || target.top >= window.innerHeight) {
+      note.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+      target = note.getBoundingClientRect()
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+    const x = origin.left + origin.width / 2 - (target.left + target.width / 2)
+    const y = origin.top + origin.height / 2 - (target.top + target.height / 2)
+    note.animate?.([
+      { opacity: .55, transform: `translate(${x}px, ${y}px) rotate(-4deg) scale(.76)` },
+      { opacity: 1, transform: 'rotate(var(--tilt))' },
+    ], { duration: 570, easing: 'cubic-bezier(.22, .72, .25, 1)' })
+  }
+
   async function loadEntries(before?: number) {
     loadRequest?.abort()
     const request = new AbortController()
@@ -300,14 +327,15 @@ export function createGuestbook(root: HTMLElement) {
           entry = saved.data
         }
       }
+      const origin = compose.open ? form.getBoundingClientRect() : undefined
+      form.reset()
+      if (compose.open) compose.close()
       if (channel) {
         liveEntries.add(entry.id)
-        addEntry(entry, true)
+        attachPostedNote(entry, origin)
         if (listStatus.textContent === emptyBoard) listStatus.textContent = ''
         announcement.textContent = '포스트잇을 붙였어요.'
       }
-      form.reset()
-      if (compose.open) compose.close()
     } catch {
       formStatus.textContent = '저장을 확인하지 못했어요. 잠시 후 ‘포스팅’을 다시 눌러 주세요.'
     } finally {
