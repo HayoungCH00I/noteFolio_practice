@@ -54,6 +54,15 @@ GitHub Pages는 HTML·이미지 같은 파일을 제공하는 서비스입니다
 
 공식 안내: [Vite의 GitHub Pages 배포](https://vite.dev/guide/static-deploy.html#github-pages), [GitHub Pages 게시 방식 설정](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
+### 방명록 연결
+
+1. Supabase 프로젝트의 **SQL Editor → New query**에서 [방명록 SQL](supabase/migrations/20261210000000_create_guestbook_entries.sql)을 한 번 실행합니다. 방명록 테이블이 생성되고 익명 읽기·작성 및 실시간 추가가 활성화됩니다.
+2. Supabase 프로젝트의 **Connect**에서 Project URL과 Publishable key(`sb_publishable_…`)를 확인합니다. GitHub 저장소의 **Settings → Secrets and variables → Actions → Variables**에 `VITE_SUPABASE_URL`과 `VITE_SUPABASE_PUBLISHABLE_KEY`를 각각 등록합니다. 이 두 값은 브라우저에 포함되는 공개 설정값입니다.
+3. 변경 사항을 `main`에 푸시합니다. 코드가 이미 `main`에 있다면 **Actions → Deploy to GitHub Pages → Run workflow**를 실행해 설정값을 적용합니다.
+4. 배포 주소 끝에 `#guestbook`을 붙인 페이지를 두 탭에서 엽니다. 한 탭에서 새 글을 작성한 뒤 두 탭에 포스트잇이 생기는지, 새로고침해도 남아 있는지 확인합니다.
+
+로컬에서 연결하려면 `.env.example`을 `.env.local`로 복사한 뒤 같은 두 값을 채웁니다. 방명록은 GitHub Pages에서 Supabase의 Data API와 Realtime에 직접 연결합니다. [Supabase API 키 안내](https://supabase.com/docs/guides/getting-started/api-keys) · [Realtime 설정 안내](https://supabase.com/docs/guides/realtime/postgres-changes)
+
 ## 관련 문서
 
 - [주차와 작업 기준](PROJECT_NOTES.md)

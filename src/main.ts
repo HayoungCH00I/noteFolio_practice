@@ -1,4 +1,6 @@
 import { habitatMarkup } from './habitat-markup.ts'
+import { guestbookMarkup } from './guestbook-markup.ts'
+import './guestbook.css'
 import './habitat.css'
 import { poseWallMarkup } from './pose-wall-markup.ts'
 import { poseWallTitle } from './pose-wall-core.ts'
@@ -93,7 +95,10 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
     </svg>
     <header class="topbar">
       <div class="wordmark"><span class="brand-star" aria-hidden="true">✳</span> 하늘 작업실</div>
-      <div class="night-label"><span></span> A LITTLE MAGIC, BY YOU</div>
+      <div class="night-topbar-actions">
+        <div class="night-label"><span></span> A LITTLE MAGIC, BY YOU</div>
+        <a class="guestbook-link" href="#guestbook">방명록 <span aria-hidden="true">↗</span></a>
+      </div>
     </header>
     <div class="cloud-title">
       <p class="eyebrow">잠들기엔 조금 아쉬운 시간</p>
@@ -139,6 +144,7 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   ${trainerMarkup}
   ${poseWallMarkup}
   ${habitatMarkup}
+  ${guestbookMarkup}
   <main id="page-thirteenth" class="minecraft-page app-page" hidden>
     <video class="minecraft-camera" autoplay muted playsinline aria-label="카메라 화면"></video>
     <canvas class="minecraft-hurt" aria-hidden="true"></canvas><canvas class="minecraft-weapon" aria-hidden="true"></canvas>
@@ -195,4 +201,9 @@ const poseWallRoot = document.querySelector<HTMLElement>('#page-fifteenth')!
 const poseWall = deferredScene(poseWallRoot, async () => { const { PoseWallScene } = await import('./pose-wall.ts'); return new PoseWallScene(poseWallRoot) })
 const habitatRoot = document.querySelector<HTMLElement>('#page-sixteenth')!
 const habitat = deferredScene(habitatRoot, async () => { const { createHabitat } = await import('./habitat.ts'); return createHabitat(habitatRoot) })
-setupPages(effects, bubbles, character, monologue, cat, typingGame, clawGame, company, fruitSlash, snow, choir, rubber, minecraft, trainer, poseWall, habitat)
+const guestbookRoot = document.querySelector<HTMLElement>('#page-guestbook')!
+const guestbook = deferredScene(guestbookRoot, async () => {
+  const { createGuestbook } = await import('./guestbook.ts')
+  return createGuestbook(guestbookRoot)
+})
+setupPages(effects, bubbles, character, monologue, cat, typingGame, clawGame, company, fruitSlash, snow, choir, rubber, minecraft, trainer, poseWall, habitat, guestbook)
