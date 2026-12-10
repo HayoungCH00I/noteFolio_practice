@@ -1,5 +1,6 @@
 import { habitatMarkup } from './habitat-markup.ts'
 import { guestbookMarkup } from './guestbook-markup.ts'
+import { setupGuestbookMusic } from './guestbook-music.ts'
 import './guestbook.css'
 import './habitat.css'
 import { poseWallMarkup } from './pose-wall-markup.ts'
@@ -202,8 +203,13 @@ const poseWall = deferredScene(poseWallRoot, async () => { const { PoseWallScene
 const habitatRoot = document.querySelector<HTMLElement>('#page-sixteenth')!
 const habitat = deferredScene(habitatRoot, async () => { const { createHabitat } = await import('./habitat.ts'); return createHabitat(habitatRoot) })
 const guestbookRoot = document.querySelector<HTMLElement>('#page-guestbook')!
-const guestbook = deferredScene(guestbookRoot, async () => {
+const guestbookScene = deferredScene(guestbookRoot, async () => {
   const { createGuestbook } = await import('./guestbook.ts')
   return createGuestbook(guestbookRoot)
 })
+const guestbookMusic = setupGuestbookMusic(guestbookRoot, document.querySelector<HTMLAnchorElement>('.night .guestbook-link')!)
+const guestbook = { setActive(active: boolean) {
+  guestbookMusic.setActive(active)
+  guestbookScene.setActive(active)
+} }
 setupPages(effects, bubbles, character, monologue, cat, typingGame, clawGame, company, fruitSlash, snow, choir, rubber, minecraft, trainer, poseWall, habitat, guestbook)

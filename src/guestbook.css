@@ -53,9 +53,16 @@
 }
 body[data-page="guestbook"] .page-nav { background: #080808ec; border-color: #ffffff30; }
 body[data-page="guestbook"] .page-menu summary { color: #fff; }
-.guestbook-header { position: absolute; top: max(24px, env(safe-area-inset-top)); left: 6%; }
+.guestbook-header {
+  position: absolute;
+  top: max(24px, env(safe-area-inset-top));
+  inset-inline: 6%;
+  display: flex;
+  justify-content: space-between;
+}
 .guestbook-header .guestbook-link { background: #000; border-color: #ffffff48; color: #fff; }
 .guestbook-header .guestbook-link:hover { background: #242424; }
+.guestbook-music-toggle { cursor: pointer; }
 .guestbook-content { max-width: 1050px; margin-inline: auto; }
 .guestbook-page h1,
 .guestbook-farewell h2 {

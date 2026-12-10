@@ -1,8 +1,12 @@
+import guestbookMusicUrl from './assets/guestbook-jingle-bells.mp3'
+
 export const guestbookMarkup = `
   <main id="page-guestbook" class="guestbook-page app-page" aria-labelledby="guestbook-title" hidden>
     <header class="guestbook-header">
       <a class="guestbook-link" href="#first"><span aria-hidden="true">←</span> 하늘 작업실</a>
+      <button class="guestbook-link guestbook-music-toggle" type="button" aria-label="방명록 배경음악" aria-pressed="false"><span aria-hidden="true">♪</span> <span data-guestbook-music-label>음악 켜기</span></button>
     </header>
+    <audio class="guestbook-music" src="${guestbookMusicUrl}" preload="none"></audio>
     <div class="guestbook-content">
       <h1 id="guestbook-title" tabindex="-1">workshop<span class="sr-only"> 방명록</span></h1>
       <div class="guestbook-signature">
