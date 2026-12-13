@@ -1,9 +1,11 @@
 import { createClient } from '@supabase/supabase-js'
 import type { RealtimeChannel } from '@supabase/supabase-js'
+import { guestbookPaperOf, guestbookSubmissionId, paperNames } from './guestbook-papers.ts'
+import { setupGuestbookScroll } from './guestbook-scroll.ts'
 
 type Draft = { name: string; message: string }
 type Submission = Draft & { id: string; password: string }
-type Entry = Draft & { id: number; can_delete?: boolean }
+type Entry = Draft & { id: number; can_delete?: boolean; submission_id?: string }
 type DeleteResult = 'deleted' | 'gone' | 'wrong_password' | 'try_later' | 'no_password'
 type Database = {
   public: {
@@ -27,8 +29,8 @@ type Database = {
 }
 
 const pageSize = 24
-const basicFields = 'id, name, message'
-const entryFields = 'id, name, message, can_delete'
+const basicFields = 'id, name, message, submission_id'
+const entryFields = 'id, name, message, submission_id, can_delete'
 const emptyBoard = '첫 포스트잇을 붙여 주세요.'
 
 function validPassword(password: string) {
@@ -41,8 +43,9 @@ export function createGuestbook(root: HTMLElement) {
   const start = root.querySelector<HTMLButtonElement>('.guestbook-start')!
   const close = root.querySelector<HTMLButtonElement>('.guestbook-close')!
   const reset = form.querySelector<HTMLButtonElement>('button[type="reset"]')!
-  const home = root.querySelector<HTMLAnchorElement>('.guestbook-header a')!
-  const farewell = root.querySelector<HTMLDialogElement>('.guestbook-farewell')!
+  const scroll = setupGuestbookScroll(root, compose)
+  const swatches = [...compose.querySelectorAll<HTMLButtonElement>('.guestbook-swatch')]
+  const paperStatus = compose.querySelector<HTMLElement>('[data-guestbook-paper-status]')!
   const nameField = form.querySelector<HTMLInputElement>('#guestbook-name')!
   const messageField = form.querySelector<HTMLTextAreaElement>('#guestbook-message')!
   const passwordField = form.querySelector<HTMLInputElement>('#guestbook-password')!
@@ -54,9 +57,40 @@ export function createGuestbook(root: HTMLElement) {
   const more = root.querySelector<HTMLButtonElement>('.guestbook-more')!
   const url = import.meta.env.VITE_SUPABASE_URL?.trim()
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
-  let leaving = 0
+  let paper = 0
+  let liftTimer = 0
   let posting = false
   let submission: Submission | undefined
+
+  function showPaper() {
+    form.dataset.color = String(paper)
+    let slot = 0
+    for (const swatch of swatches) {
+      swatch.hidden = Number(swatch.dataset.color) === paper
+      if (!swatch.hidden) swatch.style.setProperty('--slot', String(slot++))
+    }
+  }
+
+  for (const swatch of swatches) swatch.addEventListener('click', () => {
+    if (posting || liftTimer) return
+    const nextPaper = Number(swatch.dataset.color)
+    const previousPaper = paper
+    const select = () => {
+      liftTimer = 0
+      swatch.classList.remove('is-lifting')
+      const focused = document.activeElement === swatch
+      paper = nextPaper
+      showPaper()
+      paperStatus.textContent = `${paperNames[paper]} 메모지를 선택했어요.`
+      if (focused) swatches[previousPaper].focus({ preventScroll: true })
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) select()
+    else {
+      swatch.classList.add('is-lifting')
+      liftTimer = window.setTimeout(select, 160)
+    }
+  })
+  showPaper()
 
   start.addEventListener('click', () => {
     compose.showModal()
@@ -68,31 +102,22 @@ export function createGuestbook(root: HTMLElement) {
     submission = undefined
     formStatus.textContent = ''
   })
-  const returnHome = () => { window.location.hash = home.hash }
-  home.addEventListener('click', (event) => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-    event.preventDefault()
-    if (leaving) return
-    farewell.showModal()
-    const duration = Number.parseFloat(getComputedStyle(farewell).getPropertyValue('--guestbook-outro-ms')) || 2400
-    leaving = window.setTimeout(returnHome, duration)
-  })
-  farewell.addEventListener('cancel', (event) => {
-    event.preventDefault()
-    returnHome()
-  })
 
   function leave() {
-    window.clearTimeout(leaving)
-    leaving = 0
-    if (farewell.open) farewell.close()
+    scroll.setActive(false)
     if (compose.open) compose.close()
   }
+
+  compose.addEventListener('close', () => {
+    window.clearTimeout(liftTimer)
+    liftTimer = 0
+    for (const swatch of swatches) swatch.classList.remove('is-lifting')
+  })
 
   if (!url || !key?.startsWith('sb_publishable_')) {
     listStatus.textContent = '방명록 연결을 준비하고 있어요.'
     formStatus.textContent = listStatus.textContent
-    return { setActive(active: boolean) { if (!active) leave() } }
+    return { setActive(active: boolean) { if (active) scroll.setActive(true); else leave() } }
   }
 
   const supabase = createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
@@ -100,6 +125,7 @@ export function createGuestbook(root: HTMLElement) {
   let loadRequest: AbortController | undefined
   let nextBefore: number | undefined
   let retryLatest = false
+  let loadFailed = false
   let supportsDeletion: boolean | undefined
   let deleteControls = 0
   const entries = new Map<number, HTMLLIElement>()
@@ -194,6 +220,7 @@ export function createGuestbook(root: HTMLElement) {
     const note = document.createElement('li')
     note.className = animate ? 'guestbook-note guestbook-note-new' : 'guestbook-note'
     note.dataset.paper = String(entry.id % 3)
+    note.dataset.color = String(guestbookPaperOf(entry.submission_id))
     const message = document.createElement('p')
     message.textContent = entry.message
     note.append(message)
@@ -266,12 +293,14 @@ export function createGuestbook(root: HTMLElement) {
       for (const entry of page) addEntry(entry)
       nextBefore = data.length > pageSize ? data[pageSize - 1].id : undefined
       retryLatest = false
+      loadFailed = false
       more.hidden = nextBefore === undefined
       more.textContent = '이전 방명록 더 보기'
       listStatus.textContent = entries.size ? '' : emptyBoard
     } catch {
       if (request.signal.aborted) return
       retryLatest = before === undefined
+      loadFailed = true
       listStatus.textContent = '방명록을 불러오지 못했어요.'
       more.textContent = '다시 불러오기'
       more.hidden = false
@@ -281,9 +310,12 @@ export function createGuestbook(root: HTMLElement) {
   }
 
   more.addEventListener('click', () => void loadEntries(retryLatest ? undefined : nextBefore))
+  const loadMore = new IntersectionObserver(([item]) => {
+    if (item.isIntersecting && channel && nextBefore !== undefined && !more.disabled && !loadFailed) void loadEntries(nextBefore)
+  }, { rootMargin: '0px 0px 240px' })
   form.addEventListener('submit', async (event) => {
     event.preventDefault()
-    if (submit.disabled) return
+    if (submit.disabled || liftTimer) return
     const name = nameField.value.trim()
     const message = messageField.value.trim()
     const password = supportsDeletion ? passwordField.value : ''
@@ -299,10 +331,11 @@ export function createGuestbook(root: HTMLElement) {
       return
     }
 
-    if (submission?.name !== name || submission.message !== message || submission.password !== password) {
-      submission = { id: crypto.randomUUID(), name, message, password }
+    if (submission?.name !== name || submission.message !== message || submission.password !== password || guestbookPaperOf(submission.id) !== paper) {
+      submission = { id: guestbookSubmissionId(paper), name, message, password }
     }
     posting = submit.disabled = reset.disabled = close.disabled = true
+    for (const swatch of swatches) swatch.disabled = true
     nameField.readOnly = messageField.readOnly = passwordField.readOnly = true
     formStatus.textContent = '포스트잇을 저장하고 있어요…'
     try {
@@ -315,7 +348,7 @@ export function createGuestbook(root: HTMLElement) {
           p_password: password,
         }).single()
         if (error) throw error
-        entry = data
+        entry = { ...data, submission_id: submission.id }
       } else {
         const table = supabase.from('guestbook_entries')
         const { data, error } = await table.upsert({ submission_id: submission.id, name, message }, { onConflict: 'submission_id', ignoreDuplicates: true }).select(basicFields).maybeSingle()
@@ -340,6 +373,7 @@ export function createGuestbook(root: HTMLElement) {
       formStatus.textContent = '저장을 확인하지 못했어요. 잠시 후 ‘포스팅’을 다시 눌러 주세요.'
     } finally {
       posting = reset.disabled = close.disabled = false
+      for (const swatch of swatches) swatch.disabled = false
       nameField.readOnly = messageField.readOnly = passwordField.readOnly = false
       submit.disabled = supportsDeletion === undefined
     }
@@ -348,6 +382,7 @@ export function createGuestbook(root: HTMLElement) {
   return { setActive(active: boolean) {
     if (!active) {
       leave()
+      loadMore.disconnect()
       loadRequest?.abort()
       const previousChannel = channel
       channel = undefined
@@ -358,15 +393,19 @@ export function createGuestbook(root: HTMLElement) {
         liveEntries.clear()
         notes.replaceChildren()
         more.hidden = true
+        nextBefore = undefined
+        retryLatest = loadFailed = false
         supportsDeletion = undefined
         submit.disabled = true
       }
       return
     }
+    scroll.setActive(true)
     if (channel) return
 
     const currentChannel = supabase.channel(`guestbook-${crypto.randomUUID()}`)
     channel = currentChannel
+    loadMore.observe(more)
     currentChannel
       .on<Entry>('postgres_changes', { event: 'INSERT', schema: 'public', table: 'guestbook_entries' }, ({ new: entry }) => {
         if (channel !== currentChannel) return
