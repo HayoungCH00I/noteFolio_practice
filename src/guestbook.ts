@@ -64,13 +64,12 @@ export function createGuestbook(root: HTMLElement) {
 
   function showPaper() {
     form.dataset.color = String(paper)
-    let slot = 0
     for (const swatch of swatches) {
       swatch.hidden = Number(swatch.dataset.color) === paper
-      if (!swatch.hidden) swatch.style.setProperty('--slot', String(slot++))
     }
   }
 
+  swatches.slice(1).forEach((swatch, slot) => swatch.style.setProperty('--slot', String(slot)))
   for (const swatch of swatches) swatch.addEventListener('click', () => {
     if (posting || liftTimer) return
     const nextPaper = Number(swatch.dataset.color)
@@ -79,6 +78,7 @@ export function createGuestbook(root: HTMLElement) {
       liftTimer = 0
       swatch.classList.remove('is-lifting')
       const focused = document.activeElement === swatch
+      swatches[previousPaper].style.setProperty('--slot', swatch.style.getPropertyValue('--slot'))
       paper = nextPaper
       showPaper()
       paperStatus.textContent = `${paperNames[paper]} 메모지를 선택했어요.`
