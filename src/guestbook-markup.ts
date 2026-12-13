@@ -33,9 +33,9 @@ export const guestbookMarkup = `
         <h2 id="guestbook-form-title" class="sr-only">방명록 작성하기</h2>
         <button class="guestbook-close" type="button" aria-label="작성 화면 닫기">×</button>
         <label class="sr-only" for="guestbook-name">작성자</label>
-        <input id="guestbook-name" name="name" placeholder="작성자.." maxlength="30" required>
+        <input id="guestbook-name" name="name" placeholder="작성자.." maxlength="12" required>
         <label class="sr-only" for="guestbook-message">내용</label>
-        <textarea id="guestbook-message" name="message" placeholder="내용.." rows="5" maxlength="300" required></textarea>
+        <textarea id="guestbook-message" name="message" placeholder="내용.." rows="5" maxlength="40" required></textarea>
         <label class="sr-only" for="guestbook-password">삭제 비밀번호 (6자 이상)</label>
         <input id="guestbook-password" type="password" placeholder="삭제 비밀번호 (6자 이상)" autocomplete="new-password" minlength="6" maxlength="72" required>
         <div class="guestbook-form-buttons">

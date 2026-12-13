@@ -24,6 +24,7 @@ type Database = {
         Returns: Entry[]
       }
       guestbook_delete_note: { Args: { p_id: number; p_password: string }; Returns: DeleteResult }
+      guestbook_edit_note: { Args: { p_id: number; p_password: string; p_name: string; p_message: string }; Returns: 'updated' | DeleteResult | 'invalid_content' }
     }
   }
 }
@@ -129,6 +130,7 @@ export function createGuestbook(root: HTMLElement) {
   let supportsDeletion: boolean | undefined
   let deleteControls = 0
   const entries = new Map<number, HTMLLIElement>()
+  const entryData = new Map<number, Entry>()
   const deletedEntries = new Set<number>()
   const liveEntries = new Set<number>()
 
@@ -139,6 +141,7 @@ export function createGuestbook(root: HTMLElement) {
     if (note?.contains(document.activeElement)) start.focus()
     note?.remove()
     entries.delete(id)
+    entryData.delete(id)
     if (!entries.size) listStatus.textContent = emptyBoard
   }
 
@@ -157,7 +160,15 @@ export function createGuestbook(root: HTMLElement) {
     actions.hidden = true
     toggle.setAttribute('aria-controls', actions.id)
     actions.innerHTML = `
-      <button class="guestbook-button" type="button">지우기</button>
+      <button class="guestbook-button guestbook-open-edit" type="button">수정하기</button>
+      <button class="guestbook-button guestbook-open-delete" type="button">지우기</button>
+      <form class="guestbook-edit-form" aria-label="포스트잇 수정" hidden>
+        <input aria-label="수정할 작성자" maxlength="12" required>
+        <textarea aria-label="수정할 내용" maxlength="40" required></textarea>
+        <input type="password" aria-label="수정 비밀번호" placeholder="비밀번호" autocomplete="off" required minlength="6" maxlength="72">
+        <button class="guestbook-button" type="submit">수정 완료</button>
+        <p class="guestbook-status" role="status"></p>
+      </form>
       <form class="guestbook-delete-form" aria-label="포스트잇 삭제" hidden>
         <input type="password" aria-label="삭제 비밀번호" placeholder="비밀번호" autocomplete="off" required minlength="6" maxlength="72">
         <button class="guestbook-button" type="submit">삭제</button>
@@ -165,28 +176,74 @@ export function createGuestbook(root: HTMLElement) {
       </form>
     `
     note.append(actions)
-    const openDelete = actions.querySelector<HTMLButtonElement>('button')!
-    const deleteForm = actions.querySelector<HTMLFormElement>('form')!
+    const openEdit = actions.querySelector<HTMLButtonElement>('.guestbook-open-edit')!
+    const openDelete = actions.querySelector<HTMLButtonElement>('.guestbook-open-delete')!
+    const editForm = actions.querySelector<HTMLFormElement>('.guestbook-edit-form')!
+    const [editName, editMessage, editPassword] = [...editForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]
+    const editButton = editForm.querySelector<HTMLButtonElement>('button')!
+    const editStatus = editForm.querySelector<HTMLElement>('[role="status"]')!
+    const deleteForm = actions.querySelector<HTMLFormElement>('.guestbook-delete-form')!
     const deletePassword = deleteForm.querySelector<HTMLInputElement>('input')!
     const deleteButton = deleteForm.querySelector<HTMLButtonElement>('button')!
     const deleteStatus = deleteForm.querySelector<HTMLElement>('[role="status"]')!
 
     toggle.addEventListener('click', () => {
-      if (deleteButton.disabled) return
+      if (deleteButton.disabled || editButton.disabled) return
       actions.hidden = !actions.hidden
       toggle.setAttribute('aria-expanded', String(!actions.hidden))
-      deleteForm.hidden = true
-      openDelete.hidden = false
-      deleteStatus.textContent = ''
+      deleteForm.hidden = editForm.hidden = true
+      openDelete.hidden = openEdit.hidden = false
+      deleteStatus.textContent = editStatus.textContent = ''
       deleteForm.reset()
+      editForm.reset()
     })
     note.addEventListener('click', (event) => {
       if (event.target === note || event.target === note.querySelector('p')) toggle.click()
     })
     openDelete.addEventListener('click', () => {
-      openDelete.hidden = true
+      openDelete.hidden = openEdit.hidden = editForm.hidden = true
       deleteForm.hidden = false
       deletePassword.focus()
+    })
+    openEdit.addEventListener('click', () => {
+      openDelete.hidden = openEdit.hidden = deleteForm.hidden = true
+      editForm.hidden = false
+      editName.value = entryData.get(entry.id)?.name ?? entry.name
+      editMessage.value = entryData.get(entry.id)?.message ?? entry.message
+      editName.focus()
+    })
+    editForm.addEventListener('submit', async (event) => {
+      event.preventDefault()
+      if (editButton.disabled) return
+      const name = editName.value.trim()
+      const message = editMessage.value.trim()
+      if (!name || !message || name.length > 12 || message.length > 40) {
+        editStatus.textContent = '작성자와 내용을 메모지 크기에 맞게 적어 주세요.'
+        return
+      }
+      if (!validPassword(editPassword.value)) {
+        editStatus.textContent = '비밀번호를 확인해 주세요.'
+        return
+      }
+      editButton.disabled = true
+      editStatus.textContent = '수정 내용을 저장하고 있어요…'
+      try {
+        const { data, error } = await supabase.rpc('guestbook_edit_note', { p_id: entry.id, p_password: editPassword.value, p_name: name, p_message: message })
+        if (error) throw error
+        if (data === 'updated') {
+          const current = entryData.get(entry.id)
+          if (current) updateEntry({ ...current, name, message })
+          actions.hidden = true
+          toggle.setAttribute('aria-expanded', 'false')
+          announcement.textContent = '포스트잇을 수정했어요.'
+        } else if (data === 'gone') removeEntry(entry.id)
+        else editStatus.textContent = data === 'try_later' ? '1분 뒤 다시 시도해 주세요.' : data === 'no_password' ? '비밀번호가 없는 포스트잇이에요.' : data === 'invalid_content' ? '작성자와 내용을 확인해 주세요.' : '비밀번호가 맞지 않아요.'
+      } catch {
+        editStatus.textContent = '수정을 확인하지 못했어요. 다시 시도해 주세요.'
+      } finally {
+        editButton.disabled = false
+        editPassword.value = ''
+      }
     })
     deleteForm.addEventListener('submit', async (event) => {
       event.preventDefault()
@@ -215,6 +272,22 @@ export function createGuestbook(root: HTMLElement) {
     })
   }
 
+  function updateEntry(entry: Entry) {
+    const note = entries.get(entry.id)
+    if (!note) return
+    entryData.set(entry.id, entry)
+    const title = note.querySelector<HTMLButtonElement>('.guestbook-note-toggle')
+    if (title) {
+      title.textContent = entry.name
+      title.setAttribute('aria-label', `${entry.name}님의 포스트잇 메뉴`)
+    } else {
+      const name = note.querySelector<HTMLElement>('.guestbook-note-name')
+      if (name) name.textContent = entry.name
+    }
+    const message = note.querySelector<HTMLElement>(':scope > p:last-of-type')
+    if (message) message.textContent = entry.message
+  }
+
   function addEntry(entry: Entry, animate = false) {
     if (entries.has(entry.id) || deletedEntries.has(entry.id)) return
     const note = document.createElement('li')
@@ -235,6 +308,7 @@ export function createGuestbook(root: HTMLElement) {
     const following = [...entries.keys()].reduce((closest, id) => id < entry.id && id > closest ? id : closest, 0)
     notes.insertBefore(note, entries.get(following) ?? null)
     entries.set(entry.id, note)
+    entryData.set(entry.id, entry)
   }
 
   function attachPostedNote(entry: Entry, origin: DOMRect | undefined) {
@@ -288,6 +362,7 @@ export function createGuestbook(root: HTMLElement) {
           if (note.contains(document.activeElement)) start.focus()
           note.remove()
           entries.delete(id)
+          entryData.delete(id)
         }
       }
       for (const entry of page) addEntry(entry)
@@ -319,8 +394,8 @@ export function createGuestbook(root: HTMLElement) {
     const name = nameField.value.trim()
     const message = messageField.value.trim()
     const password = supportsDeletion ? passwordField.value : ''
-    if (!name || !message) {
-      formStatus.textContent = '이름과 하고 싶은 말을 모두 적어 주세요.'
+    if (!name || !message || name.length > 12 || message.length > 40) {
+      formStatus.textContent = '이름과 내용을 메모지 크기에 맞게 적어 주세요.'
       const emptyField = name ? messageField : nameField
       emptyField.focus()
       return
@@ -389,6 +464,7 @@ export function createGuestbook(root: HTMLElement) {
       if (previousChannel) {
         void supabase.removeChannel(previousChannel)
         entries.clear()
+        entryData.clear()
         deletedEntries.clear()
         liveEntries.clear()
         notes.replaceChildren()
@@ -415,6 +491,9 @@ export function createGuestbook(root: HTMLElement) {
       })
       .on<Entry>('postgres_changes', { event: 'DELETE', schema: 'public', table: 'guestbook_entries' }, ({ old: entry }) => {
         if (channel === currentChannel && entry.id !== undefined) removeEntry(entry.id)
+      })
+      .on<Entry>('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'guestbook_entries' }, ({ new: entry }) => {
+        if (channel === currentChannel) updateEntry(entry)
       })
       .subscribe((status) => {
         if (channel !== currentChannel) return
