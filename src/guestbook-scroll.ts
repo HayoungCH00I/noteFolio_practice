@@ -24,7 +24,7 @@ export function setupGuestbookScroll(root: HTMLElement, compose: HTMLDialogEleme
       return
     }
     if (previousTime !== undefined) {
-      remainder += Math.min(48, time - previousTime) * .027
+      remainder += Math.min(48, time - previousTime) * .042
       const pixels = Math.floor(remainder)
       if (pixels) viewport.scrollTop += pixels
       remainder -= pixels

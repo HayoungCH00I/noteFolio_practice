@@ -48,9 +48,13 @@ export const guestbookMarkup = `
         <p class="guestbook-game-credit-caption">날짜는 프로젝트에 처음 기록된 날이에요.</p>
         <ul>
           ${gameCredits.map(([title, date, memory]) => `
-            <li>
-              <div class="guestbook-credit-row"><strong${creditClips[title] ? ` data-credit-clip="${creditClips[title]}"` : ''}>${title}</strong><time datetime="${date}">${date.replaceAll('-', '.')}</time></div>
-              ${memory ? `<p class="guestbook-game-memory">${memory}</p>` : ''}
+            <li class="guestbook-game-credit">
+              <div class="guestbook-game-credit-copy">
+                <div class="guestbook-credit-row"><strong${creditClips[title] ? ` data-credit-clip="${creditClips[title]}"` : ''}>${title}</strong><time datetime="${date}">${date.replaceAll('-', '.')}</time></div>
+                ${memory ? `<p class="guestbook-game-memory">${memory}</p>` : ''}
+              </div>
+              <ul class="guestbook-positioned-notes" data-note-side="left" aria-label="${title} 왼쪽 포스트잇"></ul>
+              <ul class="guestbook-positioned-notes" data-note-side="right" aria-label="${title} 오른쪽 포스트잇"></ul>
             </li>
           `).join('')}
         </ul>
@@ -58,7 +62,6 @@ export const guestbookMarkup = `
       <section class="guestbook-wall" aria-labelledby="guestbook-wall-title">
         <h2 id="guestbook-wall-title" class="sr-only">붙여 둔 포스트잇</h2>
         <p class="guestbook-status" data-guestbook-list-status role="status"></p>
-        <ul class="guestbook-notes" role="list"></ul>
         <button class="guestbook-button guestbook-more" type="button" hidden>이전 방명록 더 보기</button>
       </section>
       <footer class="guestbook-farewell">
@@ -66,7 +69,7 @@ export const guestbookMarkup = `
       </footer>
     </div>
     <button class="guestbook-link guestbook-scroll-toggle" type="button" aria-label="방명록 자동 스크롤" aria-pressed="true">스크롤 일시정지</button>
-    <button class="guestbook-start" type="button" aria-label="방명록 작성하기" aria-haspopup="dialog">click and<br>say hello :)</button>
+    <button class="guestbook-start" type="button" aria-label="방명록 작성하기" aria-haspopup="dialog" aria-expanded="false">click and<br>say hello :)</button>
     <dialog class="guestbook-compose" aria-labelledby="guestbook-form-title">
       <form class="guestbook-form">
         <h2 id="guestbook-form-title" class="sr-only">방명록 작성하기</h2>
@@ -82,6 +85,7 @@ export const guestbookMarkup = `
           <button class="guestbook-button" type="reset">지우기</button>
         </div>
         <p class="guestbook-status" data-guestbook-form-status role="status"></p>
+        <p class="guestbook-position-hint">크레딧을 내려가다가 붙이고 싶은 구간에서 포스팅하세요.</p>
       </form>
       <div class="guestbook-stack" role="group" aria-label="메모지 색상 선택">
         ${paperNames.map((name, index) => `<button class="guestbook-swatch" type="button" data-color="${index}" aria-label="${name} 메모지"${index === 0 ? ' hidden' : ''}></button>`).join('')}

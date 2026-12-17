@@ -2,8 +2,10 @@ export function setupGuestbookClips(root: HTMLElement) {
   const videos = [...root.querySelectorAll<HTMLVideoElement>('.guestbook-clip')]
   const titles = [...root.querySelectorAll<HTMLElement>('[data-credit-clip]')]
   const shown = new Set<HTMLElement>()
+  const coveredNotes = new Set<HTMLElement>()
   let active = false
   let playing: HTMLVideoElement | undefined
+  let frame = 0
 
   function prepare(title: HTMLElement) {
     const video = videos.find(clip => clip.dataset.clip === title.dataset.creditClip)
@@ -11,8 +13,40 @@ export function setupGuestbookClips(root: HTMLElement) {
     return video
   }
 
+  function keepClipClear(video: HTMLVideoElement) {
+    const area = video.getBoundingClientRect()
+    const x = area.left + area.width / 2
+    const y = area.top + area.height / 2
+    const overlaps = new Set<HTMLElement>()
+    let focusedNote = false
+    for (const note of root.querySelectorAll<HTMLElement>('.guestbook-note')) {
+      const box = note.getBoundingClientRect()
+      const dx = Math.max(box.left - x, x - box.right, 0)
+      const dy = Math.max(box.top - y, y - box.bottom, 0)
+      if (Math.hypot(dx / (area.width / 2), dy / (area.height / 2)) >= 1) continue
+      overlaps.add(note)
+      if (note.contains(document.activeElement)) focusedNote = true
+    }
+    for (const note of coveredNotes) {
+      if (!overlaps.has(note) || focusedNote) {
+        note.removeAttribute('data-clip-overlap')
+        coveredNotes.delete(note)
+      }
+    }
+    if (!focusedNote) for (const note of overlaps) {
+      if (coveredNotes.has(note)) continue
+      note.dataset.clipOverlap = ''
+      coveredNotes.add(note)
+    }
+    video.toggleAttribute('data-visible', !focusedNote && video.duration - video.currentTime >= .25)
+    frame = requestAnimationFrame(() => keepClipClear(video))
+  }
+
   function stop() {
     if (!playing) return
+    cancelAnimationFrame(frame)
+    for (const note of coveredNotes) note.removeAttribute('data-clip-overlap')
+    coveredNotes.clear()
     playing.pause()
     delete playing.dataset.visible
     playing = undefined
@@ -57,10 +91,9 @@ export function setupGuestbookClips(root: HTMLElement) {
 
   for (const video of videos) {
     video.addEventListener('playing', () => {
-      if (playing === video) video.dataset.visible = ''
-    })
-    video.addEventListener('timeupdate', () => {
-      if (video.duration - video.currentTime < .25) delete video.dataset.visible
+      if (playing !== video) return
+      cancelAnimationFrame(frame)
+      keepClipClear(video)
     })
     for (const event of ['ended', 'error']) {
       video.addEventListener(event, () => {

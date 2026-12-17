@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { RealtimeChannel } from '@supabase/supabase-js'
-import { guestbookPaperOf, guestbookSubmissionId, paperNames } from './guestbook-papers.ts'
+import { guestbookPaperOf, guestbookPlacementOf, guestbookSubmissionId, paperNames } from './guestbook-papers.ts'
 import { setupGuestbookScroll } from './guestbook-scroll.ts'
 
 type Draft = { name: string; message: string }
@@ -54,7 +54,9 @@ export function createGuestbook(root: HTMLElement) {
   const formStatus = form.querySelector<HTMLElement>('[data-guestbook-form-status]')!
   const listStatus = root.querySelector<HTMLElement>('[data-guestbook-list-status]')!
   const announcement = root.querySelector<HTMLElement>('[data-guestbook-announcement]')!
-  const notes = root.querySelector<HTMLUListElement>('.guestbook-notes')!
+  const credits = root.querySelector<HTMLElement>('.guestbook-game-credits')!
+  const creditRows = [...credits.querySelectorAll<HTMLElement>('.guestbook-game-credit')]
+  const noteLists = creditRows.flatMap(row => [...row.querySelectorAll<HTMLUListElement>('.guestbook-positioned-notes')])
   const more = root.querySelector<HTMLButtonElement>('.guestbook-more')!
   const url = import.meta.env.VITE_SUPABASE_URL?.trim()
   const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
@@ -94,11 +96,18 @@ export function createGuestbook(root: HTMLElement) {
   showPaper()
 
   start.addEventListener('click', () => {
-    compose.showModal()
-    nameField.focus()
+    if (posting) return
+    if (compose.open) { compose.close(); return }
+    compose.show()
+    start.setAttribute('aria-expanded', 'true')
+    nameField.focus({ preventScroll: true })
   })
   close.addEventListener('click', () => compose.close())
   compose.addEventListener('cancel', (event) => { if (posting) event.preventDefault() })
+  root.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !compose.open || posting) return
+    compose.close()
+  })
   form.addEventListener('reset', () => {
     submission = undefined
     formStatus.textContent = ''
@@ -110,6 +119,10 @@ export function createGuestbook(root: HTMLElement) {
   }
 
   compose.addEventListener('close', () => {
+    start.setAttribute('aria-expanded', 'false')
+    if (!root.hidden && (document.activeElement === document.body || compose.contains(document.activeElement))) {
+      start.focus({ preventScroll: true })
+    }
     window.clearTimeout(liftTimer)
     liftTimer = 0
     for (const swatch of swatches) swatch.classList.remove('is-lifting')
@@ -133,6 +146,40 @@ export function createGuestbook(root: HTMLElement) {
   const entryData = new Map<number, Entry>()
   const deletedEntries = new Set<number>()
   const liveEntries = new Set<number>()
+
+  function placementAtScroll() {
+    const center = window.innerHeight / 2
+    const rows = creditRows.map(row => row.getBoundingClientRect())
+    if (center < rows[0].top || center > rows[rows.length - 1].bottom) return 0
+    const rowIndex = rows.findIndex((row, index) => {
+      const next = rows[index + 1]
+      return !next || center <= (row.bottom + next.top) / 2
+    })
+    const visibleClip = root.querySelector<HTMLVideoElement>('.guestbook-clip[data-visible]')
+    const fallback = Math.random() < .5 ? 0 : 1
+    const side = visibleClip
+      ? sideOppositeClip(visibleClip.dataset.clip, fallback)
+      : sideForRow(creditRows[rowIndex], fallback)
+    return rowIndex * 2 + side + 1
+  }
+
+  function sideOppositeClip(clip: string | undefined, fallback: number) {
+    if (clip === 'bubble' || clip === 'pose') return 1
+    if (clip === 'office' || clip === 'neighborhood') return 0
+    return fallback
+  }
+
+  function sideForRow(row: HTMLElement, fallback: number) {
+    return sideOppositeClip(row.querySelector<HTMLElement>('[data-credit-clip]')?.dataset.creditClip, fallback)
+  }
+
+  function listForEntry(entry: Entry) {
+    const placement = guestbookPlacementOf(entry.submission_id)
+    if (placement > 0 && placement <= noteLists.length) return noteLists[placement - 1]
+    // Older notes have no saved position, so spread them across credits in a stable order.
+    const row = (entry.id * 7) % creditRows.length
+    return noteLists[row * 2 + sideForRow(creditRows[row], entry.id % 2)]
+  }
 
   function removeEntry(id: number) {
     deletedEntries.add(id)
@@ -297,13 +344,16 @@ export function createGuestbook(root: HTMLElement) {
     note.className = animate ? 'guestbook-note guestbook-note-new' : 'guestbook-note'
     note.dataset.paper = String(entry.id % 3)
     note.dataset.color = String(guestbookPaperOf(entry.submission_id))
+    note.style.setProperty('--note-shift', `${(entry.id * 7) % 25}px`)
     const message = document.createElement('p')
     message.textContent = entry.message
     note.append(message)
     addDeleteControls(note, entry)
 
-    const following = [...entries.keys()].reduce((closest, id) => id < entry.id && id > closest ? id : closest, 0)
-    notes.insertBefore(note, entries.get(following) ?? null)
+    const list = listForEntry(entry)
+    note.dataset.entryId = String(entry.id)
+    const following = [...list.children].find(item => Number((item as HTMLElement).dataset.entryId) < entry.id)
+    list.insertBefore(note, following ?? null)
     entries.set(entry.id, note)
     entryData.set(entry.id, entry)
   }
@@ -314,11 +364,7 @@ export function createGuestbook(root: HTMLElement) {
     if (!origin || !note) return
 
     note.classList.remove('guestbook-note-new')
-    let target = note.getBoundingClientRect()
-    if (target.bottom <= 0 || target.top >= window.innerHeight) {
-      note.scrollIntoView({ block: 'nearest', behavior: 'instant' })
-      target = note.getBoundingClientRect()
-    }
+    const target = note.getBoundingClientRect()
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     const x = origin.left + origin.width / 2 - (target.left + target.width / 2)
@@ -403,8 +449,14 @@ export function createGuestbook(root: HTMLElement) {
       return
     }
 
+    const placement = placementAtScroll()
+    if (!placement) {
+      formStatus.textContent = '맨 위와 맨 아래에는 붙일 수 없어요. 게임 크레딧으로 스크롤해 주세요.'
+      return
+    }
+
     if (submission?.name !== name || submission.message !== message || submission.password !== password || guestbookPaperOf(submission.id) !== paper) {
-      submission = { id: guestbookSubmissionId(paper), name, message, password }
+      submission = { id: guestbookSubmissionId(paper, placement), name, message, password }
     }
     posting = submit.disabled = reset.disabled = close.disabled = true
     for (const swatch of swatches) swatch.disabled = true
@@ -464,7 +516,7 @@ export function createGuestbook(root: HTMLElement) {
         entryData.clear()
         deletedEntries.clear()
         liveEntries.clear()
-        notes.replaceChildren()
+        for (const list of noteLists) list.replaceChildren()
         more.hidden = true
         nextBefore = undefined
         retryLatest = loadFailed = false
