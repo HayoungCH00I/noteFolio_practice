@@ -353,14 +353,15 @@ export class CompanyScene {
       const ownSeat = p?.station === key
       const anchor = new THREE.Vector3(ownSeat ? p.x : station.x, .8, station.z + 2.5).project(this.camera)
       card.hidden = anchor.z < -1 || anchor.z > 1 || Math.abs(anchor.x) > 1.2 || Math.abs(anchor.y) > 1.2
-      let cardX = (anchor.x + 1) * width / 2
-      if (key === 'desk' && ownSeat) {
-        const halfWidth = width <= 700 ? 93 : 118
-        const avatarX = (new THREE.Vector3(p.x, .8, p.z).project(this.camera).x + 1) * width / 2
-        const clearDistance = halfWidth + (width <= 700 ? 32 : 48) + 16
-        cardX = avatarX - clearDistance < halfWidth + 8 ? avatarX + clearDistance : avatarX - clearDistance
-        cardX = THREE.MathUtils.clamp(cardX, halfWidth + 8, width - halfWidth - 8)
-      }
+      const focusX = (new THREE.Vector3(ownSeat ? p.x : station.x, .8, ownSeat ? p.z : station.z).project(this.camera).x + 1) * width / 2
+      const compact = width <= 700
+      const halfWidth = key === 'boss' && ownSeat ? compact ? 130 : 166 : compact ? 85 : 118
+      const objectRadius = { boss: 70, printer: 125, toilet: 105, desk: 55 }[key] * (compact ? .7 : 1)
+      const distance = halfWidth + objectRadius + 16
+      const direction = key === 'boss' || key === 'toilet' || key === 'desk' && ownSeat ? -1 : 1
+      let cardX = focusX + direction * distance
+      if (cardX - halfWidth < 8 || cardX + halfWidth > width - 8) cardX = focusX - direction * distance
+      cardX = THREE.MathUtils.clamp(cardX, halfWidth + 8, width - halfWidth - 8)
       card.style.left = `${cardX}px`; card.style.top = `${(1 - anchor.y) * height / 2}px`
       const use = card.querySelector<HTMLButtonElement>('[data-use]')!, action = card.querySelector<HTMLButtonElement>('[data-action]')!, leave = card.querySelector<HTMLButtonElement>('[data-leave]')!
       const nearby = !!p && Math.hypot(p.x - station.x, p.z - station.z) < 3
