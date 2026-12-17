@@ -12,6 +12,7 @@ create table guestbook_private.note_passwords (
   failed_attempts integer not null default 0,
   blocked_until timestamptz
 );
+alter table guestbook_private.note_passwords enable row level security;
 
 create function public.guestbook_post_note(p_submission_id uuid, p_name text, p_message text, p_password text)
 returns table (id integer, name text, message text, can_delete boolean)
