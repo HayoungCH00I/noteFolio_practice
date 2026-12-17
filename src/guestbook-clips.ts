@@ -63,7 +63,11 @@ export function setupGuestbookClips(root: HTMLElement) {
       if (video.duration - video.currentTime < .25) delete video.dataset.visible
     })
     for (const event of ['ended', 'error']) {
-      video.addEventListener(event, () => { if (playing === video) stop() })
+      video.addEventListener(event, () => {
+        if (playing !== video) return
+        stop()
+        observe()
+      })
     }
   }
 
