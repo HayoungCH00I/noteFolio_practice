@@ -336,6 +336,7 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
   height: auto;
   max-height: min(49svh, 440px);
   object-fit: contain;
+  object-position: var(--clip-edge);
   pointer-events: none;
   opacity: 0;
   mask-image: radial-gradient(ellipse 107% 116% at var(--clip-edge), #000 22%, #000d 43%, transparent 89%);
