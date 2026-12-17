@@ -177,6 +177,7 @@ export class CompanyScene {
   private newAvatar(p: CompanyPlayer): Avatar {
     const avatar = makeAvatar(p); avatar.group.position.set(p.x, 0, p.z); this.scene.add(avatar.group)
     const weather = new THREE.Group(), cloud = new THREE.Group(), sun = new THREE.Group(); weather.position.y = 2.05; avatar.group.add(weather); weather.add(cloud, sun)
+    cloud.position.z = .23; sun.position.set(.1, -.08, -.2); sun.scale.setScalar(.85)
     for (let i = 0; i < 4; i++) ellipsoid(cloud, mat('#6e7b91'), (i - 1.5) * .2, 0, 0, .25, .14 + i % 2 * .08, .2)
     ellipsoid(sun, new THREE.MeshBasicMaterial({ color: '#ffd357' }), 0, .12, 0, .22, .22, .22)
     for (let i = 0; i < 8; i++) { const ray = new THREE.Mesh(new THREE.BoxGeometry(.05, .14, .05), new THREE.MeshBasicMaterial({ color: '#ffd357' })); ray.position.set(Math.sin(i * Math.PI / 4) * .34, .12 + Math.cos(i * Math.PI / 4) * .34, 0); ray.rotation.z = -i * Math.PI / 4; sun.add(ray) }
@@ -254,7 +255,10 @@ export class CompanyScene {
         avatar.label.position.set(0, 1.86, 0)
         avatar.label.scale.set(1.8, .45, 1)
       }
-      avatar.weather.visible = p.station === 'desk'; avatar.cloud.visible = p.tasks > 0; avatar.cloud.scale.setScalar(.45 + p.tasks * .14); avatar.rain.visible = p.tasks > 0; avatar.sun.visible = p.tasks < 4; avatar.sun.scale.setScalar(1 - p.tasks / 4); avatar.bolt.visible = p.tasks > 1 && time % 2400 < 100
+      avatar.weather.visible = p.station === 'desk'
+      avatar.cloud.position.x = THREE.MathUtils.damp(avatar.cloud.position.x, -(4 - p.tasks) * .32, 7, dt)
+      avatar.rain.position.x = avatar.cloud.position.x; avatar.bolt.position.x = avatar.cloud.position.x
+      avatar.rain.visible = p.tasks > 0; avatar.bolt.visible = p.tasks > 1 && time % 2400 < 100
       const rain = avatar.rain.geometry.attributes.position!
       for (let i = 0; i < rain.count; i++) { let y = rain.getY(i) - dt * 2.8; if (y < -1.7) y = 0; rain.setY(i, y) }; rain.needsUpdate = true
       ;(avatar.rain.material as THREE.PointsMaterial).opacity = p.tasks / 4; (avatar.rain.material as THREE.PointsMaterial).transparent = true
@@ -347,7 +351,14 @@ export class CompanyScene {
       const ownSeat = p?.station === key
       const anchor = new THREE.Vector3(ownSeat ? p.x : station.x, .8, station.z + 2.5).project(this.camera)
       card.hidden = anchor.z < -1 || anchor.z > 1 || Math.abs(anchor.x) > 1.2 || Math.abs(anchor.y) > 1.2
-      card.style.left = `${(anchor.x + 1) * width / 2}px`; card.style.top = `${(1 - anchor.y) * height / 2}px`
+      let cardX = (anchor.x + 1) * width / 2
+      if (key === 'desk' && ownSeat) {
+        const offset = width <= 700 ? 125 : 175
+        const halfWidth = width <= 700 ? 93 : 118
+        cardX += cardX - offset - halfWidth < 12 ? offset : -offset
+        cardX = THREE.MathUtils.clamp(cardX, halfWidth + 8, width - halfWidth - 8)
+      }
+      card.style.left = `${cardX}px`; card.style.top = `${(1 - anchor.y) * height / 2}px`
       const use = card.querySelector<HTMLButtonElement>('[data-use]')!, action = card.querySelector<HTMLButtonElement>('[data-action]')!, leave = card.querySelector<HTMLButtonElement>('[data-leave]')!
       const nearby = !!p && Math.hypot(p.x - station.x, p.z - station.z) < 3
       use.hidden = !!ownSeat; use.disabled = !p || !!p.station || !nearby
