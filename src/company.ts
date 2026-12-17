@@ -353,9 +353,10 @@ export class CompanyScene {
       card.hidden = anchor.z < -1 || anchor.z > 1 || Math.abs(anchor.x) > 1.2 || Math.abs(anchor.y) > 1.2
       let cardX = (anchor.x + 1) * width / 2
       if (key === 'desk' && ownSeat) {
-        const offset = width <= 700 ? 125 : 175
         const halfWidth = width <= 700 ? 93 : 118
-        cardX += cardX - offset - halfWidth < 12 ? offset : -offset
+        const avatarX = (new THREE.Vector3(p.x, .8, p.z).project(this.camera).x + 1) * width / 2
+        const clearDistance = halfWidth + (width <= 700 ? 32 : 48) + 16
+        cardX = avatarX - clearDistance < halfWidth + 8 ? avatarX + clearDistance : avatarX - clearDistance
         cardX = THREE.MathUtils.clamp(cardX, halfWidth + 8, width - halfWidth - 8)
       }
       card.style.left = `${cardX}px`; card.style.top = `${(1 - anchor.y) * height / 2}px`
