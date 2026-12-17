@@ -326,3 +326,29 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
   .guestbook-page :is(h1, .guestbook-signature, .guestbook-start:not(:focus-visible), .guestbook-note-new),
   .guestbook-compose[open] .guestbook-form { animation: none; }
 }
+
+.guestbook-clip {
+  --clip-edge: 0% 100%;
+  position: fixed;
+  z-index: -1;
+  inset: auto;
+  width: min(42vw, 630px);
+  height: auto;
+  max-height: min(49svh, 440px);
+  object-fit: contain;
+  pointer-events: none;
+  opacity: 0;
+  mask-image: radial-gradient(ellipse 107% 116% at var(--clip-edge), #000 22%, #000d 43%, transparent 89%);
+  transition: opacity .38s ease;
+}
+.guestbook-clip[data-visible] { opacity: .84; }
+.guestbook-clip[data-corner="bottom-left"] { left: 0; bottom: 0; }
+.guestbook-clip[data-corner="top-right"] { --clip-edge: 100% 0%; right: 0; top: 0; }
+.guestbook-clip[data-corner="top-left"] { --clip-edge: 0% 0%; left: 0; top: 0; }
+.guestbook-clip[data-corner="bottom-right"] { --clip-edge: 100% 100%; right: 0; bottom: 0; }
+.guestbook-game-credits { text-shadow: 0 1px 8px #000, 0 0 15px #000; }
+
+@media (max-width: 620px) {
+  .guestbook-clip { width: 58vw; max-height: 32svh; }
+  .guestbook-clip[data-visible] { opacity: .55; }
+}

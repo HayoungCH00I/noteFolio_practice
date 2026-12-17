@@ -1,6 +1,7 @@
 import { launcherMarkup, setupLauncher } from './launcher.ts'
 import { habitatMarkup } from './habitat-markup.ts'
 import { guestbookMarkup } from './guestbook-markup.ts'
+import { setupGuestbookClips } from './guestbook-clips.ts'
 import { setupGuestbookMusic } from './guestbook-music.ts'
 import './guestbook.css'
 import './habitat.css'
@@ -190,7 +191,9 @@ const guestbookScene = deferredScene(guestbookRoot, async () => {
   return createGuestbook(guestbookRoot)
 })
 const guestbookMusic = setupGuestbookMusic(guestbookRoot, [...document.querySelectorAll<HTMLAnchorElement>('a[href="#guestbook"]')])
+const guestbookClips = setupGuestbookClips(guestbookRoot)
 const guestbook = { setActive(active: boolean) {
+  guestbookClips.setActive(active)
   guestbookMusic.setActive(active)
   guestbookScene.setActive(active)
 } }

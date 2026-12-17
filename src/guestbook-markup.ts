@@ -1,6 +1,13 @@
 import guestbookMusicUrl from './assets/guestbook-jingle-bells.mp3'
 import { paperNames } from './guestbook-papers.ts'
 
+const creditClips: Record<string, string> = {
+  '뽁뽁이 작업실': 'bubble',
+  '회사': 'office',
+  '자세 통과': 'pose',
+  '우리 동네 걷기': 'neighborhood',
+}
+
 const gameCredits: [title: string, date: string, memory?: string][] = [
   ['배고픈 밤 · 출근하는 낮', '2026-11-18'],
   ['뽁뽁이 작업실', '2026-11-18', '뽁, 뽁, 뽁. 한참을 터뜨리다 보니 누가 몰래 방귀를 뀌었어요. 발그레한 볼이 모르는 척하기엔 너무 빨갰죠.'],
@@ -27,6 +34,7 @@ export const guestbookMarkup = `
       <button class="guestbook-link guestbook-music-toggle" type="button" aria-label="방명록 배경음악" aria-pressed="false"><span aria-hidden="true">♪</span> <span data-guestbook-music-label>음악 켜기</span></button>
     </header>
     <audio class="guestbook-music" src="${guestbookMusicUrl}" preload="none"></audio>
+    <video class="guestbook-clip" muted playsinline preload="none" aria-hidden="true"></video>
     <div class="guestbook-content">
       <section class="guestbook-credits" aria-labelledby="guestbook-title">
         <h1 id="guestbook-title" tabindex="-1">workshop<span class="sr-only"> 방명록</span></h1>
@@ -40,7 +48,7 @@ export const guestbookMarkup = `
         <p class="guestbook-game-credit-caption">날짜는 프로젝트에 처음 기록된 날이에요.</p>
         <ul>
           ${gameCredits.map(([title, date, memory]) => `
-            <li>
+            <li${creditClips[title] ? ` data-credit-clip="${import.meta.env.BASE_URL}guestbook-clips/${creditClips[title]}.mp4"` : ''}>
               <div class="guestbook-credit-row"><strong>${title}</strong><time datetime="${date}">${date.replaceAll('-', '.')}</time></div>
               ${memory ? `<p class="guestbook-game-memory">${memory}</p>` : ''}
             </li>
