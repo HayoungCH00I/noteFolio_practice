@@ -362,7 +362,7 @@ export class CompanyScene {
       let cardX = focusX + direction * distance
       if (cardX - halfWidth < 8 || cardX + halfWidth > width - 8) cardX = focusX - direction * distance
       cardX = THREE.MathUtils.clamp(cardX, halfWidth + 8, width - halfWidth - 8)
-      const frontRowLift = key === 'toilet' || key === 'desk' ? Math.min(ownSeat ? 90 : 180, height * (ownSeat ? .22 : .36)) : 0
+      const frontRowLift = key === 'toilet' || key === 'desk' ? Math.min(ownSeat ? 90 : 220, height * (ownSeat ? .22 : .44)) : 0
       card.style.left = `${cardX}px`; card.style.top = `${(1 - anchor.y) * height / 2 - frontRowLift}px`
       const use = card.querySelector<HTMLButtonElement>('[data-use]')!, action = card.querySelector<HTMLButtonElement>('[data-action]')!, leave = card.querySelector<HTMLButtonElement>('[data-leave]')!
       const nearby = !!p && Math.hypot(p.x - station.x, p.z - station.z) < 3
