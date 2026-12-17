@@ -172,13 +172,13 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
   font-weight: 700;
   overflow-wrap: anywhere;
 }
-.guestbook-note-actions { position: absolute; inset: 0; padding: 42px 12px 12px; background: var(--paper); overflow: auto; scrollbar-width: none; }
+.guestbook-note-actions { position: absolute; inset: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; align-content: center; gap: 8px; padding: 12px; background: var(--paper); overflow: auto; scrollbar-width: none; }
 .guestbook-note-actions::-webkit-scrollbar { display: none; }
-.guestbook-note-actions > .guestbook-button { margin-right: 5px; }
+.guestbook-note-close { position: absolute; top: 4px; right: 6px; width: 30px; height: 30px; padding: 0; border: 0; background: transparent; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
 .guestbook-edit-form { display: grid; gap: 6px; }
 .guestbook-edit-form :is(input, textarea) { min-width: 0; width: 100%; background: transparent; color: inherit; border: 0; border-bottom: 1px solid currentColor; font: inherit; }
 .guestbook-edit-form textarea { resize: none; min-height: 55px; }
-.guestbook-note-toggle { position: relative; z-index: 1; }
+.guestbook-note-actions form { width: 100%; }
 .guestbook-delete-form { display: grid; gap: 8px; }
 .guestbook-delete-form input { width: 100%; }
 .guestbook-note-new { animation: guestbook-attach .36s ease-out both; }

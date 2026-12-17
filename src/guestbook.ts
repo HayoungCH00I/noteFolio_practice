@@ -160,6 +160,7 @@ export function createGuestbook(root: HTMLElement) {
     actions.hidden = true
     toggle.setAttribute('aria-controls', actions.id)
     actions.innerHTML = `
+      <button class="guestbook-note-close" type="button" aria-label="포스트잇 메뉴 닫기">×</button>
       <button class="guestbook-button guestbook-open-edit" type="button">수정하기</button>
       <button class="guestbook-button guestbook-open-delete" type="button">지우기</button>
       <form class="guestbook-edit-form" aria-label="포스트잇 수정" hidden>
@@ -178,6 +179,7 @@ export function createGuestbook(root: HTMLElement) {
     note.append(actions)
     const openEdit = actions.querySelector<HTMLButtonElement>('.guestbook-open-edit')!
     const openDelete = actions.querySelector<HTMLButtonElement>('.guestbook-open-delete')!
+    const closeActions = actions.querySelector<HTMLButtonElement>('.guestbook-note-close')!
     const editForm = actions.querySelector<HTMLFormElement>('.guestbook-edit-form')!
     const [editName, editMessage, editPassword] = [...editForm.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')]
     const editButton = editForm.querySelector<HTMLButtonElement>('button')!
@@ -197,6 +199,7 @@ export function createGuestbook(root: HTMLElement) {
       deleteForm.reset()
       editForm.reset()
     })
+    closeActions.addEventListener('click', () => toggle.click())
     note.addEventListener('click', (event) => {
       if (event.target === note || event.target === note.querySelector('p')) toggle.click()
     })
@@ -297,13 +300,7 @@ export function createGuestbook(root: HTMLElement) {
     const message = document.createElement('p')
     message.textContent = entry.message
     note.append(message)
-    if (entry.can_delete) addDeleteControls(note, entry)
-    else {
-      const name = document.createElement('p')
-      name.className = 'guestbook-note-name'
-      name.textContent = entry.name
-      note.prepend(name)
-    }
+    addDeleteControls(note, entry)
 
     const following = [...entries.keys()].reduce((closest, id) => id < entry.id && id > closest ? id : closest, 0)
     notes.insertBefore(note, entries.get(following) ?? null)
