@@ -7,13 +7,14 @@
 - 4주차: 고무 인간 (`twelfth`), MineCraft (`thirteenth`), 포켓몬스터 : 트레이너들의 역습 (`fourteenth`), 자세 통과 (`fifteenth`).
 - 사용자가 요청하기 전까지 개발 서버를 실행하지 않는다. 검증은 빌드와 서버가 필요 없는 테스트로 진행한다.
 
-- 회사 멀티플레이는 `npm run company`로 빌드 결과와 WebSocket을 4173 포트에서 함께 제공한다. 사용자가 요청하기 전까지 실행하지 않는다.
+- 회사 멀티플레이는 GitHub Pages에서 Supabase Realtime Presence·Broadcast로 접속한다. 최대 4명, 동료가 있을 때만 250ms 간격으로 위치를 공유한다. 예전 `npm run company` 서버는 이전 로컬 실험용으로 남겨 두었다.
 - `npm run dev`는 `.certs/`의 mkcert 인증서를 사용해 LAN HTTPS(기본 5173 포트)로 실행한다. 인증서·키는 public 밖에 보관하고 Git과 Vite 파일 제공에서 제외한다. IP가 바뀌면 `npm run certs`로 재발급한다. 접속 기기의 루트 인증서 신뢰 등록과 카메라 권한은 `HTTPS_DEV.md`를 참고한다.
 
 - 작업 폴더는 `/Users/choihayoung/Documents/notefolio/noteFolio_practice`로 변경했다. GitHub 비공개 저장소는 `HayoungCH00I/noteFolio_practice`, 기본 브랜치는 `main`이다. 이전 `vs code` 경로를 사용하지 않는다.
 
 ## 최종 QA 대기
 
+- 회사 페이지는 Supabase 연결 전환 후 두 브라우저에서 동시 출근·이동·네 자리 행동·퇴장·재접속, 모바일 조이스틱, 4인 제한을 검증한다. Realtime 무료 플랜의 메시지 사용량도 확인한다.
 - 기존 비밀번호 없는 방명록에도 수정·삭제 메뉴를 표시하고, 메뉴 버튼을 메모지 중앙에 배치했다. 운영 글 #1에 비밀번호 등록 후 두 메모의 메뉴 열기·닫기, 수정·삭제를 실제 화면에서 확인한다.
 - 2026-12-17 Supabase 운영 DB에 방명록 비밀번호 및 수정 SQL을 직접 적용했다. 기존 글 1개 보존, 비공개 비밀번호 테이블 RLS 활성화, `anon`의 세 RPC 실행 권한과 비공개 스키마 접근 차단을 확인했다. 실제 브라우저 작성·수정·삭제 흐름은 최종 QA에서 확인한다.
 - 방명록의 문서·작성 창 스크롤바 숨김, 정사각형 메모지와 12자 작성자·40자 내용 제한, 네 색상 순서 전환, 비밀번호 수정·삭제 및 두 탭 UPDATE 동기화를 화면과 실 DB에서 확인한다. Figma 커넥터 재인증 후 추가 색상 프레임과 06~08을 대조한다.

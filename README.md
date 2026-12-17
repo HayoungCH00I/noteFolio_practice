@@ -42,7 +42,7 @@ npm run build
 
 `.github/workflows/deploy-pages.yml`이 Node.js 24에서 `npm ci`와 `npm run build`를 실행하고 `dist/`만 배포합니다. 별도 토큰이나 개발용 인증서를 등록할 필요는 없습니다.
 
-자동 배포는 `GITHUB_PAGES=true` 환경 변수로 `vite.config.mjs`의 `base`를 `/noteFolio_practice/`로 지정합니다. 이미지·글꼴·작업용 스레드·카메라 모델·음악은 이 배포 경로를 따릅니다. 일반 로컬 개발·빌드·회사 서버는 기존 `/` 경로를 유지합니다. 저장소 이름을 바꾸거나 별도 도메인을 연결하면 Pages용 `base`도 해당 주소에 맞게 변경해야 합니다. 화면 이동은 `#` 주소를 사용하므로 개별 화면을 새로고침해도 같은 사이트로 열립니다.
+자동 배포는 `GITHUB_PAGES=true` 환경 변수로 `vite.config.mjs`의 `base`를 `/noteFolio_practice/`로 지정합니다. 이미지·글꼴·작업용 스레드·카메라 모델·음악은 이 배포 경로를 따릅니다. 일반 로컬 개발·빌드는 기존 `/` 경로를 유지합니다. 저장소 이름을 바꾸거나 별도 도메인을 연결하면 Pages용 `base`도 해당 주소에 맞게 변경해야 합니다. 화면 이동은 `#` 주소를 사용하므로 개별 화면을 새로고침해도 같은 사이트로 열립니다.
 
 ```sh
 GITHUB_PAGES=true npm run build
@@ -50,7 +50,7 @@ GITHUB_PAGES=true npm run preview -- --host 127.0.0.1
 # http://127.0.0.1:4173/noteFolio_practice/
 ```
 
-GitHub Pages는 HTML·이미지 같은 파일을 제공하는 서비스입니다. **회사 멀티플레이는 별도 WebSocket 서버가 필요해 Pages에서 접속할 수 없습니다.** 이 기능은 기존 `npm run company` 서버를 사용합니다. 카메라 기능은 Pages의 HTTPS 주소에서 브라우저의 카메라 권한을 허용해야 사용할 수 있습니다.
+GitHub Pages는 HTML·이미지 같은 파일을 제공하는 서비스입니다. 회사 멀티플레이는 Supabase Realtime Presence와 Broadcast로 연결하며, 같은 주소에 접속한 최대 4명이 함께 놀 수 있습니다. 카메라 기능은 Pages의 HTTPS 주소에서 브라우저의 카메라 권한을 허용해야 사용할 수 있습니다.
 
 공식 안내: [Vite의 GitHub Pages 배포](https://vite.dev/guide/static-deploy.html#github-pages), [GitHub Pages 게시 방식 설정](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
@@ -61,7 +61,7 @@ GitHub Pages는 HTML·이미지 같은 파일을 제공하는 서비스입니다
 3. 변경 사항을 `main`에 푸시합니다. 코드가 이미 `main`에 있다면 **Actions → Deploy to GitHub Pages → Run workflow**를 실행해 설정값을 적용합니다.
 4. 배포 주소 끝에 `#guestbook`을 붙인 페이지를 두 탭에서 엽니다. 한 탭에서 새 포스트잇을 붙이고 수정·삭제한 뒤 두 탭에 변경이 반영되는지 확인합니다. 작성할 때 설정한 비밀번호를 수정·삭제에 사용합니다. 비밀번호 없이 작성된 기존 포스트잇은 Supabase Table Editor에서 관리합니다.
 
-로컬에서 연결하려면 `.env.example`을 `.env.local`로 복사한 뒤 같은 두 값을 채웁니다. 방명록은 GitHub Pages에서 Supabase의 Data API와 Realtime에 직접 연결합니다. [Supabase API 키 안내](https://supabase.com/docs/guides/getting-started/api-keys) · [Realtime 설정 안내](https://supabase.com/docs/guides/realtime/postgres-changes)
+로컬에서 연결하려면 `.env.example`을 `.env.local`로 복사한 뒤 같은 두 값을 채웁니다. 방명록은 GitHub Pages에서 Supabase의 Data API와 Realtime에 직접 연결합니다. 회사 페이지도 같은 공개 URL·키로 Realtime에 연결하며 별도 SQL 테이블은 필요하지 않습니다. [Supabase API 키 안내](https://supabase.com/docs/guides/getting-started/api-keys) · [Realtime 설정 안내](https://supabase.com/docs/guides/realtime/postgres-changes)
 
 ## 관련 문서
 
@@ -70,4 +70,4 @@ GitHub Pages는 HTML·이미지 같은 파일을 제공하는 서비스입니다
 - [HTTPS 접속과 인증서 설치](HTTPS_DEV.md)
 - [다음 대화를 위한 인수인계](docs/HANDOFF_합창단_로컬HTTPS.md)
 
-회사 멀티플레이의 별도 서버는 `npm run company`로 실행하며 기본 포트는 4173입니다. 자세한 연결 설정은 프로젝트 문서를 확인하세요.
+기존 `npm run company` 서버 코드는 이전 로컬 실험용으로 보관되어 있습니다. 현재 사이트의 회사 페이지는 Supabase Realtime을 사용합니다.

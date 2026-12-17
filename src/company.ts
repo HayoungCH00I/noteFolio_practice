@@ -1,5 +1,7 @@
 import * as THREE from 'three'
+import { createClient, type RealtimeChannel, type SupabaseClient } from '@supabase/supabase-js'
 import { followCompanyCamera } from './company-camera.ts'
+import { CompanyLocalRoom, makeCompanyPlayer } from './company-room.ts'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildOffice, companyStations, makeAvatar, ellipsoid, mat, textSprite, facePrint, type CompanyPlayer, type CompanyBoss, type StationKey } from './company-art.ts'
 type Avatar = ReturnType<typeof makeAvatar> & { data: CompanyPlayer; weather: THREE.Group; cloud: THREE.Group; sun: THREE.Group; rain: THREE.Points; bolt: THREE.Line; tasks: THREE.Sprite[]; cheers: THREE.Sprite[]; joy: THREE.Group; lastPrint: number; lastAction: number }
@@ -16,7 +18,10 @@ export class CompanyScene {
   private active = false
   private frame = 0
   private last = 0
-  private socket?: WebSocket
+  private client?: SupabaseClient
+  private channel?: RealtimeChannel
+  private room?: CompanyLocalRoom
+  private peers = new Map<string, CompanyPlayer>()
   private id = ''
   private players = new Map<string, Avatar>()
   private boss?: ReturnType<typeof makeAvatar>
@@ -29,7 +34,7 @@ export class CompanyScene {
   private keys = new Set<string>()
   private stick = { x: 0, z: 0 }
   private lastSent = 0
-  private offset = 0
+  private lastBroadcast = 0
   private papers: { mesh: THREE.Mesh; age: number; origin: THREE.Vector3 }[] = []
   private audio?: AudioContext
   private muted = false
@@ -61,7 +66,7 @@ export class CompanyScene {
   setActive(active: boolean) {
     if (this.active === active) return
     this.active = active; cancelAnimationFrame(this.frame)
-    if (!active) { this.stopMove(); clearTimeout(this.joinTimer); this.socket?.close(); this.socket = undefined; this.id = ''; for (const avatar of this.players.values()) this.disposeAvatar(avatar); this.players.clear(); for (const paper of this.papers) this.removePaper(paper); this.papers = []; this.audio?.suspend(); this.root.querySelector<HTMLElement>('.company-entry')!.hidden = false; return }
+    if (!active) { this.stopMove(); clearTimeout(this.joinTimer); if (this.channel) void this.client?.removeChannel(this.channel); this.channel = undefined; this.room = undefined; this.peers.clear(); this.id = ''; for (const avatar of this.players.values()) this.disposeAvatar(avatar); this.players.clear(); for (const paper of this.papers) this.removePaper(paper); this.papers = []; this.audio?.suspend(); this.root.querySelector<HTMLElement>('.company-entry')!.hidden = false; return }
     if (!this.renderer) { try { this.initialize() } catch { this.entryStatus('3D 화면을 열 수 없어요. WebGL을 지원하는 브라우저에서 시도해 주세요.'); return } }
     this.resize(); this.last = 0; this.frame = requestAnimationFrame(this.tick)
   }
@@ -92,22 +97,74 @@ export class CompanyScene {
   private entryStatus(text: string) { this.root.querySelector('.company-entry-status')!.textContent = text }
   private join(nickname: string) {
     if (!nickname.trim() || !this.renderer) return
-    this.socket?.close(); this.id = ''; clearTimeout(this.joinTimer)
+    const url = import.meta.env.VITE_SUPABASE_URL?.trim()
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+    if (!url || !key?.startsWith('sb_publishable_')) { this.entryStatus('회사 연결 설정을 확인해 주세요.'); return }
+    if (this.channel) void this.client?.removeChannel(this.channel)
+    this.channel = undefined; this.room = undefined; this.peers.clear(); this.id = ''; clearTimeout(this.joinTimer)
     this.entryStatus('동료들과 연결하는 중…')
-    const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/company`); this.socket = socket
-    this.joinTimer = window.setTimeout(() => { if (this.socket === socket && !this.id) { socket.close(); this.entryStatus('회사에 연결할 수 없어요. 모임을 연 사람에게 접속 주소를 확인해 주세요.') } }, 8000)
-    socket.addEventListener('open', () => socket.send(JSON.stringify({ type: 'join', nickname })))
-    socket.addEventListener('message', event => {
-      if (this.socket !== socket || !this.active) return
-      let message; try { message = JSON.parse(event.data) } catch { return }
-      if (message.type === 'welcome') { clearTimeout(this.joinTimer); this.id = message.id; this.focusPlayer = true; this.cameraManualUntil = 0; this.root.querySelector<HTMLElement>('.company-entry')!.hidden = true; this.entryStatus(''); this.root.querySelector<HTMLElement>('.company-viewport')!.focus({ preventScroll: true }) }
-      else if (message.type === 'state') { this.offset = message.now - Date.now(); if (message.boss) this.bossState = message.boss; this.updatePlayers(message.players) }
-      else if (message.type === 'error') this.entryStatus(message.message)
+    this.client ??= createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } })
+    const id = crypto.randomUUID()
+    const channel = this.client.channel('company-office-v1', { config: { presence: { key: id } } })
+    this.channel = channel
+    this.joinTimer = window.setTimeout(() => { if (this.channel === channel && !this.id) { void this.client?.removeChannel(channel); this.channel = undefined; this.entryStatus('회사에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.') } }, 10000)
+    channel.on('presence', { event: 'sync' }, () => {
+      if (this.channel !== channel) return
+      const live = new Set(Object.keys(channel.presenceState()))
+      if (live.has(id) && [...live].sort().indexOf(id) >= 4) {
+        clearTimeout(this.joinTimer); this.stopMove(); this.id = ''; this.room = undefined; this.peers.clear()
+        void this.client?.removeChannel(channel); this.channel = undefined
+        this.root.querySelector<HTMLElement>('.company-entry')!.hidden = false
+        this.entryStatus('회사가 가득 찼어요. 잠시 후 다시 입장해 주세요.'); this.renderPlayers()
+        return
+      }
+      for (const [peerId, states] of Object.entries(channel.presenceState())) {
+        if (peerId === id) continue
+        const player = (states as { player?: CompanyPlayer }[])[0]?.player
+        if (this.validPlayer(player) && !this.peers.has(peerId)) this.peers.set(peerId, player)
+      }
+      for (const peerId of this.peers.keys()) if (!live.has(peerId)) this.peers.delete(peerId)
+      this.renderPlayers()
+      this.broadcastState()
+    }).on('broadcast', { event: 'state' }, ({ payload }) => {
+      if (this.channel !== channel || !payload || payload.player?.id === id || !this.validPlayer(payload.player)) return
+      this.peers.set(payload.player.id, payload.player)
+      if (payload.boss && Number.isInteger(payload.boss.anger) && payload.boss.anger >= 0 && payload.boss.anger <= 5 && ['angry', 'dejected'].includes(payload.boss.mood) && Number.isFinite(payload.boss.changedAt) && payload.boss.changedAt > this.bossState.changedAt && Number.isInteger(payload.boss.cycles) && payload.boss.cycles >= 0) {
+        this.bossState = payload.boss
+        if (this.room) this.room.boss = payload.boss
+      }
+      this.renderPlayers()
+    }).subscribe(async status => {
+      if (this.channel !== channel || !this.active) return
+      if (status === 'SUBSCRIBED') {
+        if (Object.keys(channel.presenceState()).length >= 4 && !this.id) { this.entryStatus('회사가 가득 찼어요. 잠시 후 다시 입장해 주세요.'); clearTimeout(this.joinTimer); void this.client?.removeChannel(channel); this.channel = undefined; return }
+        if (!this.room) this.room = new CompanyLocalRoom(makeCompanyPlayer(nickname, id, [...this.peers.values()]))
+        const result = await channel.track({ player: this.room.player })
+        if (this.channel !== channel) return
+        if (result !== 'ok') { this.entryStatus('회사에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.'); return }
+        clearTimeout(this.joinTimer); this.id = id; this.focusPlayer = true; this.cameraManualUntil = 0
+        this.root.querySelector<HTMLElement>('.company-entry')!.hidden = true
+        this.entryStatus(''); this.root.querySelector<HTMLElement>('.company-viewport')!.focus({ preventScroll: true })
+        this.renderPlayers(); this.broadcastState()
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+        this.entryStatus('연결이 끊어졌어요. 잠시 후 다시 출근해 주세요.')
+        if (this.id) { this.id = ''; this.room = undefined; this.peers.clear(); this.root.querySelector<HTMLElement>('.company-entry')!.hidden = false; this.renderPlayers() }
+      }
     })
-    socket.addEventListener('close', () => { if (this.socket !== socket) return; clearTimeout(this.joinTimer); this.id = ''; this.root.querySelector<HTMLElement>('.company-entry')!.hidden = false; this.entryStatus('연결이 끊어졌어요. 접속 주소를 확인한 뒤 다시 출근해 주세요.'); this.stopMove(); for (const avatar of this.players.values()) this.disposeAvatar(avatar); this.players.clear(); this.root.querySelector('.company-presence strong')!.textContent = '0' })
-    socket.addEventListener('error', () => { if (this.socket === socket) this.entryStatus('회사에 연결할 수 없어요. 모임을 연 사람에게 주소를 확인해 주세요.') })
   }
-  private send(message: object) { if (this.socket?.readyState === WebSocket.OPEN && this.id) this.socket.send(JSON.stringify(message)) }
+  private validPlayer(player: unknown): player is CompanyPlayer {
+    if (!player || typeof player !== 'object') return false
+    const p = player as CompanyPlayer
+    return typeof p.id === 'string' && /^[0-9a-f-]{36}$/i.test(p.id) && typeof p.nickname === 'string' && p.nickname.length > 0 && p.nickname.length <= 12 && !/[\u0000-\u001f<>]/.test(p.nickname) && Number.isFinite(p.x) && Math.abs(p.x) <= 9 && Number.isFinite(p.z) && Math.abs(p.z) <= 7 && Number.isFinite(p.angle) && Number.isInteger(p.shirt) && p.shirt >= 0 && p.shirt < 8 && Number.isInteger(p.skin) && p.skin >= 0 && p.skin < 4 && Number.isInteger(p.hair) && p.hair >= 0 && p.hair < 4 && Number.isInteger(p.outfit) && p.outfit >= 0 && p.outfit < 3 && (p.station === null || p.station in companyStations) && Number.isInteger(p.slot) && p.slot >= -1 && p.slot < 4 && Number.isInteger(p.pose) && p.pose >= 0 && p.pose < 4 && Number.isInteger(p.tasks) && p.tasks >= 0 && p.tasks <= 4 && Number.isFinite(p.anger) && p.anger >= 0 && p.anger <= 5 && Number.isFinite(p.actionAt) && typeof p.result === 'string' && p.result.length < 100
+  }
+  private renderPlayers() { this.updatePlayers([...this.peers.values(), ...(this.room ? [this.room.player] : [])]) }
+  private broadcastState() { if (this.channel && this.id && this.room) void this.channel.send({ type: 'broadcast', event: 'state', payload: { player: this.room.player, boss: this.bossState } }) }
+  private send(message: { type: string; station?: string; x?: number; z?: number }) {
+    if (!this.room || !this.id) return
+    this.room.command(message, [...this.peers.values()])
+    this.bossState = this.room.boss
+    if (message.type !== 'move') { this.renderPlayers(); this.broadcastState() }
+  }
   private stopMove() { this.keys.clear(); this.stick = { x: 0, z: 0 }; this.send({ type: 'move', x: 0, z: 0 }) }
   private action() { this.unlockAudio(); this.send({ type: 'action' }) }
   private unlockAudio() { try { this.audio ??= new AudioContext(); void this.audio.resume() } catch { /* Animation still works without audio. */ } }
@@ -158,8 +215,10 @@ export class CompanyScene {
   private tick = (time: number) => {
     if (!this.active || !this.renderer) return
     const dt = this.last ? Math.min(.05, (time - this.last) / 1000) : 0; this.last = time
-    const now = Date.now() + this.offset
+    const now = Date.now()
     if (time - this.lastSent > 50 && this.id) { this.lastSent = time; this.send({ type: 'move', x: this.stick.x + Number(this.keys.has('ArrowRight')) - Number(this.keys.has('ArrowLeft')), z: this.stick.z + Number(this.keys.has('ArrowDown')) - Number(this.keys.has('ArrowUp')) }) }
+    this.room?.step(dt, now)
+    if (this.id && this.peers.size && time - this.lastBroadcast > 250) { this.lastBroadcast = time; this.broadcastState() }
     const anger = this.bossState.anger
     let bossOccupied = false
     for (const avatar of this.players.values()) {
