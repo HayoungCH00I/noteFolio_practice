@@ -14,6 +14,7 @@
 }
 
 .launcher-page [hidden], .game-return-nav[hidden] { display: none !important; }
+.launcher-page h1 { filter: none; text-shadow: none; }
 .launcher-page a, .game-return-nav a { text-decoration: none; }
 .launcher-page :is(a, button):focus-visible, .game-return-nav a:focus-visible {
   outline: 2px solid #147da5;
