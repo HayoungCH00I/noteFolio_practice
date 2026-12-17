@@ -197,7 +197,11 @@ export class CatScene {
     this.message = root.querySelector<HTMLElement>('#cat-message')!
     this.soundButton = root.querySelector<HTMLButtonElement>('#cat-sound')!
     this.status = root.querySelector<HTMLElement>('#cat-status')!
-    navigation.addEventListener('click', () => { this.sound.unlock(); this.updateSoundButton() })
+    navigation.addEventListener('click', () => {
+      if (navigation.dataset.launch !== 'fifth') return
+      this.sound.unlock()
+      this.updateSoundButton()
+    })
     this.soundButton.addEventListener('click', () => { this.sound.toggle(); this.updateSoundButton() })
     root.querySelector<HTMLButtonElement>('#cat-reset')!.addEventListener('click', () => this.reset())
     root.addEventListener('pointermove', (event) => this.pointerMove(event))

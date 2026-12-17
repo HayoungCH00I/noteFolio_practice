@@ -4,7 +4,7 @@ import { paperNames } from './guestbook-papers.ts'
 export const guestbookMarkup = `
   <main id="page-guestbook" class="guestbook-page app-page" aria-labelledby="guestbook-title" hidden>
     <header class="guestbook-header">
-      <a class="guestbook-link" href="#first"><span aria-hidden="true">←</span> 하늘 작업실</a>
+      <a class="guestbook-link" href="#home"><span aria-hidden="true">←</span> 하늘 작업실</a>
       <button class="guestbook-link guestbook-music-toggle" type="button" aria-label="방명록 배경음악" aria-pressed="false"><span aria-hidden="true">♪</span> <span data-guestbook-music-label>음악 켜기</span></button>
     </header>
     <audio class="guestbook-music" src="${guestbookMusicUrl}" preload="none"></audio>

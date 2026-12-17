@@ -1,12 +1,11 @@
+import { launcherMarkup, setupLauncher } from './launcher.ts'
 import { habitatMarkup } from './habitat-markup.ts'
 import { guestbookMarkup } from './guestbook-markup.ts'
 import { setupGuestbookMusic } from './guestbook-music.ts'
 import './guestbook.css'
 import './habitat.css'
 import { poseWallMarkup } from './pose-wall-markup.ts'
-import { poseWallTitle } from './pose-wall-core.ts'
 import { trainerMarkup } from './trainer-markup.ts'
-import { trainerTitle } from './trainer-core.ts'
 import minecraftSword from './assets/minecraft-sword.png'
 import rubberFace1 from './assets/rubber-face-1.png'
 import rubberFace2 from './assets/rubber-face-2.png'
@@ -34,29 +33,10 @@ import usagiYaaahUrl from './assets/usagi-yaaahaaaaa.mp3'
 import usagiYahUrl from './assets/usagi-yahaaaaaa.mp3'
 
 document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
-  <nav class="page-nav" aria-label="작업실 페이지 선택">
-    <details class="page-menu"><summary>예제 더보기 <span aria-hidden="true">⌄</span></summary>
-    <div class="week-nav" aria-label="주차 선택"><button type="button" data-week="1" aria-pressed="true">1주차</button><button type="button" data-week="2" aria-pressed="false">2주차</button><button type="button" data-week="3" aria-pressed="false">3주차</button><button type="button" data-week="4" aria-pressed="false">4주차</button><button type="button" data-week="5" aria-pressed="false">5주차</button></div>
-    <div class="page-nav-links">
-    <button type="button" data-page="first" aria-controls="page-first" aria-current="page"><span aria-hidden="true">01</span> 첫번째로 만든거</button>
-    <button type="button" data-page="second" aria-controls="page-second"><span aria-hidden="true">02</span> 두번째로 만든거</button>
-    <button type="button" data-page="third" aria-controls="page-third"><span aria-hidden="true">03</span> 세번째로 만든거</button>
-    <button type="button" data-page="fourth" aria-controls="page-fourth"><span aria-hidden="true">04</span> 나만의 페이지</button>
-    <button type="button" data-page="fifth" aria-controls="page-fifth"><span aria-hidden="true">05</span> 고양이 만지기</button>
-    <button type="button" data-page="sixth" aria-controls="page-sixth" hidden><span aria-hidden="true">01</span> 글자 비 게임</button>
-    <button type="button" data-page="seventh" aria-controls="page-seventh" hidden><span aria-hidden="true">02</span> 인형뽑기</button>
-    <button type="button" data-page="eighth" aria-controls="page-eighth" hidden><span aria-hidden="true">03</span> 회사</button>
-    <button type="button" data-page="ninth" aria-controls="page-ninth" hidden><span aria-hidden="true">08</span> Ninja Fruit Slash</button>
-    <button type="button" data-page="tenth" aria-controls="page-tenth" hidden><span aria-hidden="true">09</span> Snow</button>
-    <button type="button" data-page="thirteenth" aria-controls="page-thirteenth" hidden><span aria-hidden="true">FREE</span> MineCraft</button>
-    <button type="button" data-page="fourteenth" aria-controls="page-fourteenth" hidden>${trainerTitle}</button>
-    <button type="button" data-page="twelfth" aria-controls="page-twelfth" hidden><span aria-hidden="true">FREE</span> 고무 인간</button>
-    <button type="button" data-page="eleventh" aria-controls="page-eleventh" hidden><span aria-hidden="true">FREE</span> 합창단</button>
-    <button type="button" data-page="fifteenth" aria-controls="page-fifteenth" hidden>${poseWallTitle}</button>
-    <button type="button" data-page="sixteenth" aria-controls="page-sixteenth" hidden>우리 동네 걷기</button>
-    </div>
-    </details>
+  <nav class="page-nav game-return-nav" aria-label="게임 탐색" hidden>
+    <a href="#games">← 게임 목록</a>
   </nav>
+  ${launcherMarkup}
   <main class="night app-page" id="page-first">
     <div class="scenery night-scene">
     <canvas id="stars" aria-hidden="true"></canvas>
@@ -169,6 +149,8 @@ document.querySelector<HTMLDivElement>('#app')!.innerHTML = `
   </main>
 `
 
+setupLauncher(document.querySelector<HTMLElement>('#page-games')!)
+
 const effects = new Fireworks(
   document.querySelector<HTMLCanvasElement>('#fireworks')!,
   document.querySelector<HTMLCanvasElement>('#stars')!,
@@ -181,7 +163,7 @@ new StageScene(document.querySelector<HTMLElement>('.night')!, effects)
 const bubbles = new BubbleWrap(document.querySelector<HTMLElement>('#page-second')!)
 const character = new CharacterScene(document.querySelector<HTMLElement>('#page-third')!, [usagiSoundUrl, usagiHuhUrl, usagiYaaahUrl, usagiYahUrl])
 const monologue = new MonologueScene(document.querySelector<HTMLElement>('#page-fourth')!)
-const cat = new CatScene(document.querySelector<HTMLElement>('#page-fifth')!, document.querySelector<HTMLButtonElement>('[data-page="fifth"]')!)
+const cat = new CatScene(document.querySelector<HTMLElement>('#page-fifth')!, document.querySelector<HTMLButtonElement>('.launcher-play')!)
 const typingGame = new TypingGame(document.querySelector<HTMLElement>('#page-sixth')!)
 const clawRoot = document.querySelector<HTMLElement>('#page-seventh')!
 const clawGame = deferredScene(clawRoot, async () => { const { ClawGame } = await import('./claw-game.ts'); return new ClawGame(clawRoot) })
@@ -207,7 +189,7 @@ const guestbookScene = deferredScene(guestbookRoot, async () => {
   const { createGuestbook } = await import('./guestbook.ts')
   return createGuestbook(guestbookRoot)
 })
-const guestbookMusic = setupGuestbookMusic(guestbookRoot, document.querySelector<HTMLAnchorElement>('.night .guestbook-link')!)
+const guestbookMusic = setupGuestbookMusic(guestbookRoot, [...document.querySelectorAll<HTMLAnchorElement>('a[href="#guestbook"]')])
 const guestbook = { setActive(active: boolean) {
   guestbookMusic.setActive(active)
   guestbookScene.setActive(active)

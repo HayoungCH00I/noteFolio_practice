@@ -1,4 +1,4 @@
-export function setupGuestbookMusic(root: HTMLElement, entryLink: HTMLAnchorElement) {
+export function setupGuestbookMusic(root: HTMLElement, entryLinks: HTMLAnchorElement[]) {
   const audio = root.querySelector<HTMLAudioElement>('.guestbook-music')!
   const toggle = root.querySelector<HTMLButtonElement>('.guestbook-music-toggle')!
   const label = toggle.querySelector<HTMLElement>('[data-guestbook-music-label]')!
@@ -22,7 +22,7 @@ export function setupGuestbookMusic(root: HTMLElement, entryLink: HTMLAnchorElem
     else audio.pause()
   })
 
-  entryLink.addEventListener('click', (event) => {
+  for (const entryLink of entryLinks) entryLink.addEventListener('click', (event) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     // Start within the navigation gesture before the hashchange event runs.
     play()

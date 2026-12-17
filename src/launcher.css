@@ -1,0 +1,234 @@
+.launcher-page {
+  --shell: #f0f6fa;
+  --shell-edge: #a8bdcb;
+  --ink: #213e51;
+  --blue: #126d95;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: 56px 16px 24px;
+  color: var(--ink);
+  color-scheme: light;
+  background: radial-gradient(ellipse at 50% 23%, #fbfdfe 0%, #dae9f0 58%, #bfd4e1 100%);
+}
+
+.launcher-page [hidden], .game-return-nav[hidden] { display: none !important; }
+.launcher-page a, .game-return-nav a { text-decoration: none; }
+.launcher-page :is(a, button):focus-visible, .game-return-nav a:focus-visible {
+  outline: 2px solid #147da5;
+  outline-offset: 3px;
+}
+.launcher-page .launcher-guestbook {
+  position: absolute;
+  z-index: 1;
+  top: max(12px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  padding: 8px 13px;
+  border: 1px solid #b8cdd8;
+  border-radius: 99px;
+  background: #f9fdff;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.launcher-page .launcher-guestbook:hover { background: #e4f2fa; }
+
+.launcher-boot {
+  display: grid;
+  justify-items: center;
+  gap: 26px;
+  width: min(480px, 100%);
+  padding: clamp(36px, 8vw, 76px) 20px;
+  border: 1px solid #b4c8d4;
+  border-radius: 24px;
+  background: linear-gradient(#feffff, #e6f0f7);
+  box-shadow: inset 0 1px 0 #fff, 0 5px 0 #a9bfcc, 0 24px 54px #34536e25;
+}
+.launcher-boot h1 {
+  margin: 0;
+  font-size: clamp(25px, 5.6vw, 42px);
+  font-weight: 850;
+  letter-spacing: -.07em;
+  text-align: center;
+}
+.launcher-start-mark { display: grid; gap: 4px; width: 51px; transform: rotate(-8deg); }
+.launcher-start-mark i {
+  height: 27px;
+  border: 3px solid #53788b;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #f4fcff, #9ed0e4);
+  box-shadow: 2px 2px #9db8c8;
+}
+.launcher-start-mark i + i { background: linear-gradient(145deg, #eff6fb, #c1d5e3); }
+
+.launcher-console { width: min(595px, 100%); }
+.launcher-lid, .launcher-base {
+  position: relative;
+  padding: clamp(11px, 3vw, 21px) clamp(12px, 4vw, 36px);
+  border: 1px solid var(--shell-edge);
+  background: linear-gradient(157deg, #fcffff, #dce7ee 82%);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #9db2c0, 0 12px 30px #354f6820;
+}
+.launcher-lid { border-radius: 22px 22px 10px 10px; }
+.launcher-base { border-radius: 10px 10px 25px 25px; }
+.launcher-hinge {
+  width: 87%;
+  height: 12px;
+  margin: 1px auto -1px;
+  border-inline: 1px solid #95abba;
+  background: linear-gradient(#9cb2bf, #e8f1f6 52%, #b9ccd6);
+}
+.launcher-screen {
+  border: 2px solid #466072;
+  border-radius: 11px;
+  box-shadow: 0 0 0 3px #b7cbd7, inset 0 2px 5px #40627426;
+}
+.launcher-preview {
+  position: relative;
+  display: flex;
+  min-height: clamp(150px, 26svh, 230px);
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  overflow: hidden;
+  padding: 14px 12px;
+  background-color: #e7f4fa;
+  background-image: radial-gradient(ellipse at 50% 50%, #ffffffed 5%, transparent 76%),
+    linear-gradient(#a1bacc3d 1px, transparent 1px),
+    linear-gradient(90deg, #a1bacc3d 1px, transparent 1px);
+  background-size: auto, 24px 24px, 24px 24px;
+}
+.launcher-title {
+  position: relative;
+  margin: 0;
+  color: var(--ink);
+  text-align: center;
+  font-size: clamp(16px, 3.5vw, 25px);
+  font-weight: 850;
+  letter-spacing: -.045em;
+}
+.launcher-art {
+  display: grid;
+  width: clamp(105px, 23vw, 168px);
+  height: clamp(89px, 16svh, 126px);
+  place-items: center;
+  color: var(--game-accent);
+  font-size: clamp(55px, 12vw, 96px);
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 5px #34566d21;
+  filter: drop-shadow(0 8px 7px #33566f37);
+  perspective: 420px;
+  animation: launcher-float 3.6s ease-in-out infinite;
+}
+.launcher-art img, .launcher-icon img { display: block; width: 85%; height: 85%; object-fit: contain; }
+.launcher-art .pose-wall-bricks, .launcher-icon .pose-wall-bricks {
+  border-width: 2px;
+  box-shadow: 5px 5px #692e23;
+  background-size: auto, 26px 10px, 26px 20px;
+  background-image: repeating-linear-gradient(#723e34 0 1px, transparent 1px 10px),
+    repeating-linear-gradient(90deg, #733d34 0 1px, transparent 1px 13px),
+    linear-gradient(145deg, #dc9167, #a94d38);
+}
+@keyframes launcher-float {
+  0%, 100% { transform: translateY(2px); }
+  50% { transform: translateY(-7px); }
+}
+
+.launcher-library { padding: clamp(8px, 2vw, 13px); background: #eef4f7; }
+.launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(57px, auto));
+  gap: 6px;
+}
+.launcher-tile {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  border: 1px solid #afc2ce;
+  border-radius: 7px;
+  background: linear-gradient(#fff, #e4eef4);
+  box-shadow: 0 1px #b5c6d1;
+}
+.launcher-tile[aria-pressed="true"] {
+  border-color: #00749d;
+  background: #d9f0f9;
+  box-shadow: inset 0 0 0 2px #42a9ca, 0 1px #a8c6d6;
+}
+.launcher-tile:hover { background: #e3f5fc; }
+.launcher-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(21px, 5vw, 40px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--game-accent) 15%, #fff);
+  color: var(--game-accent);
+  font-size: clamp(13px, 3.8vw, 24px);
+  font-weight: 850;
+  perspective: 180px;
+}
+.launcher-icon .pose-wall-bricks { width: 72%; height: 60%; box-shadow: 2px 2px #692e23; border-width: 1px; }
+.launcher-icon .pose-wall-bricks span { filter: none; }
+.launcher-tile-label {
+  font-size: clamp(10px, 2.5vw, 13px);
+  font-weight: 750;
+  line-height: 1.17;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.launcher-controls, .launcher-pager { display: flex; align-items: center; gap: 7px; }
+.launcher-controls { justify-content: space-between; margin-top: 10px; }
+.launcher-count { min-width: 36px; text-align: center; font-weight: 700; font-size: 12px; }
+.launcher-primary, .launcher-pager button {
+  min-height: 41px;
+  border: 1px solid #a1b8c8;
+  border-radius: 7px;
+  background: linear-gradient(#fff, #d9e7ee);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.launcher-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 17px;
+  border-color: #155b79;
+  background: linear-gradient(#267fa7, #116488);
+  color: white;
+  box-shadow: 0 2px #0e4c66;
+}
+.launcher-pager button { width: 41px; }
+.launcher-pager button:disabled { opacity: .5; cursor: default; }
+
+.game-return-nav a {
+  display: block;
+  padding: 7px 13px;
+  color: inherit;
+  border-radius: 24px;
+  background: #f8fbfd;
+  color: #2d4c61;
+  font-size: 12px;
+  font-weight: 750;
+}
+@media (max-width: 410px) {
+  .launcher-tile { grid-template-columns: 1fr; justify-items: center; gap: 3px; text-align: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .launcher-art { animation: none; }
+}
