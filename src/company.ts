@@ -40,6 +40,7 @@ export class CompanyScene {
   private muted = false
   private lastHum = 0
   private joinTimer = 0
+  private shownDeskTasks = -1
   constructor(root: HTMLElement) {
     this.root = root
     root.querySelector('form')!.addEventListener('submit', event => { event.preventDefault(); const input = root.querySelector<HTMLInputElement>('[name="nickname"]')!; this.unlockAudio(); this.join(input.value) })
@@ -66,7 +67,7 @@ export class CompanyScene {
   setActive(active: boolean) {
     if (this.active === active) return
     this.active = active; cancelAnimationFrame(this.frame)
-    if (!active) { this.stopMove(); clearTimeout(this.joinTimer); if (this.channel) void this.client?.removeChannel(this.channel); this.channel = undefined; this.room = undefined; this.peers.clear(); this.id = ''; for (const avatar of this.players.values()) this.disposeAvatar(avatar); this.players.clear(); for (const paper of this.papers) this.removePaper(paper); this.papers = []; this.audio?.suspend(); this.root.querySelector<HTMLElement>('.company-entry')!.hidden = false; return }
+    if (!active) { this.stopMove(); clearTimeout(this.joinTimer); if (this.channel) void this.client?.removeChannel(this.channel); this.channel = undefined; this.room = undefined; this.peers.clear(); this.id = ''; this.shownDeskTasks = -1; for (const avatar of this.players.values()) this.disposeAvatar(avatar); this.players.clear(); for (const paper of this.papers) this.removePaper(paper); this.papers = []; this.audio?.suspend(); this.root.querySelector<HTMLElement>('.company-entry')!.hidden = false; return }
     if (!this.renderer) { try { this.initialize() } catch { this.entryStatus('3D 화면을 열 수 없어요. WebGL을 지원하는 브라우저에서 시도해 주세요.'); return } }
     this.resize(); this.last = 0; this.frame = requestAnimationFrame(this.tick)
   }
@@ -182,7 +183,7 @@ export class CompanyScene {
     const vertices = new Float32Array(36 * 3); for (let i = 0; i < 36; i++) { vertices[i * 3] = (Math.random() - .5) * .8; vertices[i * 3 + 1] = -Math.random() * 1.7; vertices[i * 3 + 2] = (Math.random() - .5) * .7 }
     const geometry = new THREE.BufferGeometry(); geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3)); const rain = new THREE.Points(geometry, new THREE.PointsMaterial({ color: '#548fcb', size: .045 })); weather.add(rain)
     const bolt = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(.1, 0, .1), new THREE.Vector3(-.1, -.3, .1), new THREE.Vector3(.08, -.3, .1), new THREE.Vector3(-.12, -.65, .1)]), new THREE.LineBasicMaterial({ color: '#fff05b' })); weather.add(bolt)
-    const tasks = ['시안 수정하기', '클라이언트 피드백', '회의 자료 만들기', '최종_진짜최종 전달'].map((text, i) => { const sprite = textSprite(text, '#625576', '#fffaf2', 2); sprite.position.set(0, 3.4 + i * .85, 0); avatar.group.add(sprite); return sprite })
+    const tasks = ['시안 수정하기', '클라이언트 피드백', '회의 자료 만들기', '최종_진짜최종 전달'].map((text, i) => { const sprite = textSprite(text, '#625576', '#fffaf2', 2); sprite.position.set(0, 2.65 + i * .48, 0); avatar.group.add(sprite); return sprite })
     const cheers = ['흥~ 흥~ ♪ 내 마음은 휴가', '아하하하! 너무 행복해!', '여기가 나의 휴양지 ♡'].map(text => {
       const bubble = textSprite(text, '#9155ae', '#fff2fd', 2.5); bubble.position.y = 2.6; bubble.visible = false; avatar.group.add(bubble); return bubble
     })
@@ -257,7 +258,7 @@ export class CompanyScene {
       const rain = avatar.rain.geometry.attributes.position!
       for (let i = 0; i < rain.count; i++) { let y = rain.getY(i) - dt * 2.8; if (y < -1.7) y = 0; rain.setY(i, y) }; rain.needsUpdate = true
       ;(avatar.rain.material as THREE.PointsMaterial).opacity = p.tasks / 4; (avatar.rain.material as THREE.PointsMaterial).transparent = true
-      avatar.tasks.forEach((task, i) => { task.visible = p.station === 'desk' && i < p.tasks; task.position.y = 3.4 + i * .85 + Math.sin(time / 900 + i) * .04 })
+      avatar.tasks.forEach((task, i) => { task.visible = p.id !== this.id && p.station === 'desk' && i < p.tasks; task.position.y = 2.65 + i * .48 + Math.sin(time / 900 + i) * .025 })
       const laughing = p.station === 'toilet' && now - p.actionAt < 2200
       avatar.cheers.forEach((bubble, i) => {
         bubble.visible = p.station === 'toilet' && i === (laughing ? 1 : Math.floor(now / 3000) % 2 ? 2 : 0)
@@ -329,6 +330,18 @@ export class CompanyScene {
     const viewport = this.root.querySelector<HTMLElement>('.company-viewport')!
     const width = viewport.clientWidth, height = viewport.clientHeight
     const actions: Record<StationKey, string> = { boss: '화나게 하기', printer: '내 얼굴 출력', toilet: '깔깔 웃기', desk: '업무 하나 끝내기' }
+    const deskTasks = this.root.querySelector<HTMLElement>('.company-desk-tasks')!
+    deskTasks.hidden = p?.station !== 'desk'
+    if (p?.station === 'desk' && this.shownDeskTasks !== p.tasks) {
+      const previous = this.shownDeskTasks
+      const names = ['시안 수정하기', '클라이언트 피드백', '회의 자료 만들기', '최종_진짜최종 전달']
+      const list = deskTasks.querySelector<HTMLElement>('.company-desk-task-list')!
+      list.replaceChildren(...names.slice(0, p.tasks).reverse().map(name => { const item = document.createElement('div'); item.textContent = name; return item }))
+      if (!p.tasks) { const done = document.createElement('div'); done.className = 'is-done'; done.textContent = '☀ 오늘의 업무 완료!'; list.append(done) }
+      if (previous >= 0 && p.tasks < previous) list.animate([{ transform: 'translateY(16px)', opacity: .4 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 320, easing: 'ease-out' })
+      this.shownDeskTasks = p.tasks
+    }
+    if (p?.station !== 'desk') this.shownDeskTasks = -1
     for (const [key, station] of Object.entries(companyStations) as [StationKey, typeof companyStations.boss][]) {
       const card = this.root.querySelector<HTMLElement>(`[data-station="${key}"]`)!
       const ownSeat = p?.station === key
