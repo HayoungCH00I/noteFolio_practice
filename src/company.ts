@@ -177,7 +177,8 @@ export class CompanyScene {
   private newAvatar(p: CompanyPlayer): Avatar {
     const avatar = makeAvatar(p); avatar.group.position.set(p.x, 0, p.z); this.scene.add(avatar.group)
     const weather = new THREE.Group(), cloud = new THREE.Group(), sun = new THREE.Group(); weather.position.y = 2.05; avatar.group.add(weather); weather.add(cloud, sun)
-    cloud.position.z = .23; sun.position.set(.1, -.08, -.2); sun.scale.setScalar(.85)
+    cloud.position.set(-.1, 0, .3); sun.position.set(.25, -.05, -.24)
+    cloud.scale.setScalar(.35 + p.tasks * .1625); sun.scale.setScalar(1.15 - p.tasks * .225)
     for (let i = 0; i < 4; i++) ellipsoid(cloud, mat('#6e7b91'), (i - 1.5) * .2, 0, 0, .25, .14 + i % 2 * .08, .2)
     ellipsoid(sun, new THREE.MeshBasicMaterial({ color: '#ffd357' }), 0, .12, 0, .22, .22, .22)
     for (let i = 0; i < 8; i++) { const ray = new THREE.Mesh(new THREE.BoxGeometry(.05, .14, .05), new THREE.MeshBasicMaterial({ color: '#ffd357' })); ray.position.set(Math.sin(i * Math.PI / 4) * .34, .12 + Math.cos(i * Math.PI / 4) * .34, 0); ray.rotation.z = -i * Math.PI / 4; sun.add(ray) }
@@ -256,7 +257,8 @@ export class CompanyScene {
         avatar.label.scale.set(1.8, .45, 1)
       }
       avatar.weather.visible = p.station === 'desk'
-      avatar.cloud.position.x = THREE.MathUtils.damp(avatar.cloud.position.x, -(4 - p.tasks) * .32, 7, dt)
+      avatar.cloud.scale.setScalar(THREE.MathUtils.damp(avatar.cloud.scale.x, .35 + p.tasks * .1625, 7, dt))
+      avatar.sun.scale.setScalar(THREE.MathUtils.damp(avatar.sun.scale.x, 1.15 - p.tasks * .225, 7, dt))
       avatar.rain.position.x = avatar.cloud.position.x; avatar.bolt.position.x = avatar.cloud.position.x
       avatar.rain.visible = p.tasks > 0; avatar.bolt.visible = p.tasks > 1 && time % 2400 < 100
       const rain = avatar.rain.geometry.attributes.position!
