@@ -26,7 +26,7 @@ export function setupPages(effects: Fireworks, bubbles: BubbleWrap, character: C
   const guestbookTitle = document.querySelector<HTMLElement>('#guestbook-title')!
   const guestbookBack = document.querySelector<HTMLAnchorElement>('#page-guestbook a.guestbook-link')!
   const titles: Record<PageKey, string> = {
-    home: '하영의 작은 작업실', games: '게임 목록 · 하영의 작은 작업실',
+    home: '하영의 게임방', games: '게임 목록 · 하영의 게임방',
     first: '배고픈 밤 · 출근하는 낮', second: '뽁뽁이 작업실', third: '작은 눈맞춤 · 우사기의 윙크', fourth: '나만의 페이지 · 브랜딩 디자이너의 TMI', fifth: '고양이 만지기 · 말랑한 시간', sixth: '글자 비 게임', seventh: '인형뽑기 · The Plush Club', eighth: '회사 · 오늘도 갓생', ninth: 'Ninja Fruit Slash · 손끝으로 싹', tenth: 'Snow · 내 방에 내리는 겨울', eleventh: '나의 작은 합창단 · 두 손으로 맞추는 목소리', twelfth: '고무 인간', thirteenth: 'MineCraft', fourteenth: trainerTitle, fifteenth: poseWallTitle, sixteenth: '우리 동네 걷기', guestbook: '방명록 · 하늘 작업실',
   }
   const show = () => {
