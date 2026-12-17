@@ -107,6 +107,14 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
   background: linear-gradient(#fff, #fff) center / 8px 1px no-repeat;
 }
 .guestbook-glasses::before, .guestbook-glasses::after { content: ''; width: 17px; height: 14px; border: 1px solid #fff; border-radius: 50%; }
+.guestbook-game-credits { padding: 24px 20px clamp(100px, 18vh, 180px); text-align: center; }
+.guestbook-game-credits h2 { margin: 0; font-size: clamp(20px, 4vw, 30px); font-weight: 700; line-height: 1.4; }
+.guestbook-game-credit-caption { margin: 10px 0 40px; color: #b5b5b5; font-size: 12px; }
+.guestbook-game-credits ul { display: grid; gap: clamp(22px, 5vh, 50px); margin: 0; padding: 0; list-style: none; }
+.guestbook-game-credits .guestbook-credit-row { text-align: left; }
+.guestbook-game-credits strong { color: #fff; overflow-wrap: anywhere; }
+.guestbook-game-credits time { font-variant-numeric: tabular-nums; }
+.guestbook-game-memory { max-width: 29em; margin: 14px auto 10px; color: #ddd; font-size: clamp(13px, 2vw, 16px); line-height: 1.9; word-break: keep-all; }
 .guestbook-wall { text-align: center; padding-block: 30px 70px; }
 .guestbook-status { margin: 12px 0 0; font-size: 13px; line-height: 1.5; }
 .guestbook-status:empty { margin: 0; }

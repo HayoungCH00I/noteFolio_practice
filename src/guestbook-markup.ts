@@ -1,6 +1,25 @@
 import guestbookMusicUrl from './assets/guestbook-jingle-bells.mp3'
 import { paperNames } from './guestbook-papers.ts'
 
+const gameCredits: [title: string, date: string, memory?: string][] = [
+  ['배고픈 밤 · 출근하는 낮', '2026-11-18'],
+  ['뽁뽁이 작업실', '2026-11-18', '뽁, 뽁, 뽁. 한참을 터뜨리다 보니 누가 몰래 방귀를 뀌었어요. 발그레한 볼이 모르는 척하기엔 너무 빨갰죠.'],
+  ['작은 눈맞춤', '2026-11-18', '눈이 마주칠 때마다 톡, 하고 말을 걸었어요. 마지막엔 대답이 어찌나 길던지, 끊지 않고 끝까지 들어 줬답니다.'],
+  ['나만의 페이지', '2026-11-18'],
+  ['고양이 만지기', '2026-11-18'],
+  ['글자 비 게임', '2026-11-18'],
+  ['인형뽑기', '2026-11-18'],
+  ['회사', '2026-11-18', '화가 나도 언제나 진심인 우리 부장님…. 그날 화장실에서 들리던 웃음소리는, 아마 오늘만큼은 모른 척해 주셨겠죠.'],
+  ['Ninja Fruit Slash', '2026-11-18', '허공에 뜬 과일을 손끝으로 싹 베었어요. 아무도 보지 못했지만, 그 순간만큼은 나도 꽤 멋진 닌자였답니다.'],
+  ['Snow', '2026-11-18'],
+  ['나의 작은 합창단', '2026-11-18', '두 손을 들어 올리니 단원들이 하나둘 따라 불렀어요. 손을 내리고 나서도 그 마지막 음이 한동안 방에 남아 있었죠.'],
+  ['고무 인간', '2026-11-26'],
+  ['MineCraft', '2026-11-26'],
+  ['포켓몬스터 : 트레이너들의 역습', '2026-11-26', '카메라 너머 마주친 트레이너와 한판 겨뤘어요. 누가 이겼는지는 가물가물한데, 서로 눈치를 보던 순간은 아직 기억나요.'],
+  ['자세 통과', '2026-11-26'],
+  ['우리 동네 걷기', '2026-11-26', '늘 지나던 동네를 오늘은 조금 천천히 걸었어요. 한 블록만 더 가 보자던 산책이 어쩐지 오래 기억에 남았답니다.'],
+]
+
 export const guestbookMarkup = `
   <main id="page-guestbook" class="guestbook-page app-page" aria-labelledby="guestbook-title" hidden>
     <header class="guestbook-header">
@@ -15,6 +34,18 @@ export const guestbookMarkup = `
           <span class="guestbook-glasses" aria-hidden="true"></span>
           <p class="guestbook-credit-row"><span>made by</span><strong>Hayoung CHOI</strong></p>
         </div>
+      </section>
+      <section class="guestbook-game-credits" aria-labelledby="guestbook-games-title">
+        <h2 id="guestbook-games-title">작업실의 작은 게임들</h2>
+        <p class="guestbook-game-credit-caption">날짜는 프로젝트에 처음 기록된 날이에요.</p>
+        <ul>
+          ${gameCredits.map(([title, date, memory]) => `
+            <li>
+              <div class="guestbook-credit-row"><strong>${title}</strong><time datetime="${date}">${date.replaceAll('-', '.')}</time></div>
+              ${memory ? `<p class="guestbook-game-memory">${memory}</p>` : ''}
+            </li>
+          `).join('')}
+        </ul>
       </section>
       <section class="guestbook-wall" aria-labelledby="guestbook-wall-title">
         <h2 id="guestbook-wall-title" class="sr-only">붙여 둔 포스트잇</h2>
