@@ -1,6 +1,7 @@
 export function setupGuestbookClips(root: HTMLElement) {
   const videos = [...root.querySelectorAll<HTMLVideoElement>('.guestbook-clip')]
   const titles = [...root.querySelectorAll<HTMLElement>('[data-credit-clip]')]
+  const credits = root.querySelector<HTMLElement>('.guestbook-game-credits')!
   const shown = new Set<HTMLElement>()
   const coveredNotes = new Set<HTMLElement>()
   let active = false
@@ -14,6 +15,11 @@ export function setupGuestbookClips(root: HTMLElement) {
   }
 
   function keepClipClear(video: HTMLVideoElement) {
+    const creditArea = credits.getBoundingClientRect()
+    if (creditArea.bottom <= 0 || creditArea.top >= window.innerHeight) {
+      stop()
+      return
+    }
     const area = video.getBoundingClientRect()
     const x = area.left + area.width / 2
     const y = area.top + area.height / 2

@@ -30,12 +30,6 @@
   background: #000;
   color: #fff;
 }
-.guestbook-page h1 { animation: guestbook-credit-in .9s cubic-bezier(.24, .64, .26, 1) both; }
-.guestbook-signature { animation: guestbook-credit-in 1s cubic-bezier(.24, .64, .26, 1) .16s both; }
-@keyframes guestbook-credit-in {
-  from { opacity: 0; transform: translateY(38px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 body[data-page="guestbook"] .page-nav { background: #080808ec; border-color: #ffffff30; }
 html:has(body[data-page="guestbook"]), body[data-page="guestbook"] { scrollbar-width: none; }
 html:has(body[data-page="guestbook"])::-webkit-scrollbar, body[data-page="guestbook"]::-webkit-scrollbar, .guestbook-compose::-webkit-scrollbar { display: none; }
@@ -70,7 +64,7 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
 .guestbook-credits {
   display: grid;
   align-content: center;
-  min-height: 92svh;
+  min-height: 100dvh;
   padding-block: 92px;
   gap: clamp(30px, 7vh, 74px);
 }
@@ -311,7 +305,7 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
 .guestbook-farewell {
   display: grid;
   place-items: center;
-  min-height: 96svh;
+  min-height: 100dvh;
   padding-block: 110px;
   text-align: center;
 }
@@ -330,7 +324,7 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
 @media (prefers-reduced-motion: reduce) {
   .guestbook-start, .guestbook-swatch { transition: none; }
   .guestbook-stack .guestbook-swatch { transform: none; }
-  .guestbook-page :is(h1, .guestbook-signature, .guestbook-start:not(:focus-visible), .guestbook-note-new),
+  .guestbook-page :is(.guestbook-start:not(:focus-visible), .guestbook-note-new),
   .guestbook-compose[open] .guestbook-form { animation: none; }
 }
 

@@ -75,6 +75,6 @@ export function setupGuestbookScroll(root: HTMLElement, compose: HTMLDialogEleme
     if (active === next) return
     active = next
     stop()
-    resume(1300)
+    resume(1500)
   } }
 }
