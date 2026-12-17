@@ -360,7 +360,7 @@ export class CompanyScene {
       const distance = halfWidth + objectRadius + 16
       const direction = key === 'boss' || key === 'toilet' || key === 'desk' && ownSeat ? -1 : 1
       let cardX = focusX + direction * distance
-      if (cardX - halfWidth < 8 || cardX + halfWidth > width - 8) cardX = focusX - direction * distance
+      if (ownSeat && (cardX - halfWidth < 8 || cardX + halfWidth > width - 8)) cardX = focusX - direction * distance
       cardX = THREE.MathUtils.clamp(cardX, halfWidth + 8, width - halfWidth - 8)
       const frontRowLift = key === 'toilet' || key === 'desk' ? Math.min(ownSeat ? 90 : 220, height * (ownSeat ? .22 : .44)) : 0
       card.style.left = `${cardX}px`; card.style.top = `${(1 - anchor.y) * height / 2 - frontRowLift}px`
