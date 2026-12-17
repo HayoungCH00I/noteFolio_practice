@@ -1,66 +1,89 @@
-const corners = ['bottom-left', 'top-right', 'top-left', 'bottom-right'] as const
-
 export function setupGuestbookClips(root: HTMLElement) {
-  const video = root.querySelector<HTMLVideoElement>('.guestbook-clip')!
-  const rows = [...root.querySelectorAll<HTMLElement>('[data-credit-clip]')]
+  const videos = [...root.querySelectorAll<HTMLVideoElement>('.guestbook-clip')]
+  const titles = [...root.querySelectorAll<HTMLElement>('[data-credit-clip]')]
   const shown = new Set<HTMLElement>()
   let active = false
-  let playing: HTMLElement | undefined
-  let observer: IntersectionObserver | undefined
+  let playing: HTMLVideoElement | undefined
 
-  function stop() {
-    playing = undefined
-    video.pause()
-    delete video.dataset.visible
+  function prepare(title: HTMLElement) {
+    const video = videos.find(clip => clip.dataset.clip === title.dataset.creditClip)
+    if (video && !video.hasAttribute('src')) video.src = video.dataset.src!
+    return video
   }
 
-  function next(entries: IntersectionObserverEntry[]) {
-    if (!active || document.hidden || playing) return
-    const row = entries
+  function stop() {
+    if (!playing) return
+    playing.pause()
+    delete playing.dataset.visible
+    playing = undefined
+  }
+
+  const preload = new IntersectionObserver(entries => {
+    if (!active || document.hidden) return
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue
+      prepare(entry.target as HTMLElement)
+      preload.unobserve(entry.target)
+    }
+  }, { rootMargin: '0px 0px 360px 0px' })
+
+  const reveal = new IntersectionObserver(entries => {
+    if (!active || document.hidden) return
+    const title = entries
       .filter(entry => entry.isIntersecting)
       .map(entry => entry.target as HTMLElement)
       .find(entry => !shown.has(entry))
-    if (!row) return
+    if (!title) return
+    const video = prepare(title)
+    if (!video) return
 
-    shown.add(row)
-    playing = row
-    video.dataset.corner = corners[rows.indexOf(row) % corners.length]!
-    video.src = row.dataset.creditClip!
-    void video.play().catch(() => { if (playing === row) stop() })
-  }
+    stop()
+    playing = video
+    shown.add(title)
+    reveal.unobserve(title)
+    void video.play().catch(() => { if (playing === video) stop() })
+  }, { rootMargin: '-56px 0px 0px 0px' })
 
   function observe() {
-    observer?.disconnect()
+    preload.disconnect()
+    reveal.disconnect()
     if (!active || document.hidden) return
-    const height = window.innerHeight
-    observer = new IntersectionObserver(next, {
-      rootMargin: `${-Math.round(height * .30)}px 0px ${-Math.round(height * .35)}px 0px`,
-    })
-    for (const row of rows) if (!shown.has(row)) observer.observe(row)
+    for (const title of titles) {
+      if (shown.has(title)) continue
+      preload.observe(title)
+      reveal.observe(title)
+    }
   }
 
-  video.addEventListener('playing', () => { if (playing) video.dataset.visible = '' })
-  video.addEventListener('ended', () => { stop(); observe() })
-  video.addEventListener('error', stop)
-  video.addEventListener('timeupdate', () => {
-    if (video.duration - video.currentTime < .4) delete video.dataset.visible
-  })
+  for (const video of videos) {
+    video.addEventListener('playing', () => {
+      if (playing === video) video.dataset.visible = ''
+    })
+    video.addEventListener('timeupdate', () => {
+      if (video.duration - video.currentTime < .25) delete video.dataset.visible
+    })
+    for (const event of ['ended', 'error']) {
+      video.addEventListener(event, () => { if (playing === video) stop() })
+    }
+  }
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stop()
     observe()
   })
-  window.addEventListener('resize', observe)
 
   return {
-    setActive(nextActive: boolean) {
-      if (active === nextActive) return
-      active = nextActive
+    setActive(next: boolean) {
+      if (active === next) return
+      active = next
       stop()
       shown.clear()
       observe()
       if (!active) {
-        video.removeAttribute('src')
-        video.load()
+        for (const video of videos) {
+          video.removeAttribute('src')
+          video.load()
+        }
       }
     },
   }

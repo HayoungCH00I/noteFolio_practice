@@ -328,28 +328,34 @@ body[data-page="guestbook"] .page-menu summary { color: #fff; }
 }
 
 .guestbook-clip {
-  --clip-edge: 0% 100%;
   position: fixed;
   z-index: -1;
-  inset: auto;
-  width: min(42vw, 630px);
+  width: min(34vw, 510px);
   height: auto;
-  max-height: min(49svh, 440px);
-  object-fit: contain;
-  object-position: var(--clip-edge);
+  aspect-ratio: 1.25;
+  object-fit: cover;
   pointer-events: none;
   opacity: 0;
-  mask-image: radial-gradient(ellipse 107% 116% at var(--clip-edge), #000 22%, #000d 43%, transparent 89%);
-  transition: opacity .38s ease;
+  transform: translate(-50%, -50%);
+  mask-image: radial-gradient(ellipse closest-side, #000 36%, #000e 52%, #0007 75%, transparent 100%);
+  transition: opacity .15s ease-out;
 }
-.guestbook-clip[data-visible] { opacity: .84; }
-.guestbook-clip[data-corner="bottom-left"] { left: 0; bottom: 0; }
-.guestbook-clip[data-corner="top-right"] { --clip-edge: 100% 0%; right: 0; top: 0; }
-.guestbook-clip[data-corner="top-left"] { --clip-edge: 0% 0%; left: 0; top: 0; }
-.guestbook-clip[data-corner="bottom-right"] { --clip-edge: 100% 100%; right: 0; bottom: 0; }
+.guestbook-clip[data-visible] { opacity: .88; }
+.guestbook-clip[data-clip="bubble"] { left: 24%; top: 60%; }
+.guestbook-clip[data-clip="office"] { left: 76%; top: 37%; }
+.guestbook-clip:is([data-clip="pose"], [data-clip="neighborhood"]) {
+  width: min(48vw, 740px);
+  max-height: 64svh;
+  mask-image: radial-gradient(ellipse closest-side, #000 44%, #000d 64%, #0007 83%, transparent 100%);
+}
+.guestbook-clip[data-clip="pose"] { left: 28%; top: 49%; }
+.guestbook-clip[data-clip="neighborhood"] { left: 72%; top: 53%; }
 .guestbook-game-credits { text-shadow: 0 1px 8px #000, 0 0 15px #000; }
+/* Give the adjacent final clips four seconds each at the normal credits speed. */
+.guestbook-game-credits li:has([data-credit-clip="pose"]) { margin-bottom: 116px; }
 
 @media (max-width: 620px) {
-  .guestbook-clip { width: 58vw; max-height: 32svh; }
-  .guestbook-clip[data-visible] { opacity: .55; }
+  .guestbook-clip { width: 48vw; }
+  .guestbook-clip:is([data-clip="pose"], [data-clip="neighborhood"]) { width: 68vw; }
+  .guestbook-clip[data-visible] { opacity: .56; }
 }

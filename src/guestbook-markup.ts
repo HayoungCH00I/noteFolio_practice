@@ -24,7 +24,7 @@ const gameCredits: [title: string, date: string, memory?: string][] = [
   ['MineCraft', '2026-11-26'],
   ['포켓몬스터 : 트레이너들의 역습', '2026-11-26', '카메라 너머 마주친 트레이너와 한판 겨뤘어요. 누가 이겼는지는 가물가물한데, 서로 눈치를 보던 순간은 아직 기억나요.'],
   ['자세 통과', '2026-11-26'],
-  ['우리 동네 걷기', '2026-11-26', '늘 지나던 동네를 오늘은 조금 천천히 걸었어요. 한 블록만 더 가 보자던 산책이 어쩐지 오래 기억에 남았답니다.'],
+  ['우리 동네 걷기', '2026-11-26', '왠지 모르게 오프숄더를 입은 사람들이 자주 눈에 띄었어요. 다들 어디를 그렇게 바삐 가는 걸까요…?'],
 ]
 
 export const guestbookMarkup = `
@@ -34,7 +34,7 @@ export const guestbookMarkup = `
       <button class="guestbook-link guestbook-music-toggle" type="button" aria-label="방명록 배경음악" aria-pressed="false"><span aria-hidden="true">♪</span> <span data-guestbook-music-label>음악 켜기</span></button>
     </header>
     <audio class="guestbook-music" src="${guestbookMusicUrl}" preload="none"></audio>
-    <video class="guestbook-clip" muted playsinline preload="none" aria-hidden="true"></video>
+    ${Object.values(creditClips).map(clip => `<video class="guestbook-clip" data-clip="${clip}" data-src="${import.meta.env.BASE_URL}guestbook-clips/${clip}.mp4?v=2" muted playsinline preload="auto" aria-hidden="true"></video>`).join('')}
     <div class="guestbook-content">
       <section class="guestbook-credits" aria-labelledby="guestbook-title">
         <h1 id="guestbook-title" tabindex="-1">workshop<span class="sr-only"> 방명록</span></h1>
@@ -48,8 +48,8 @@ export const guestbookMarkup = `
         <p class="guestbook-game-credit-caption">날짜는 프로젝트에 처음 기록된 날이에요.</p>
         <ul>
           ${gameCredits.map(([title, date, memory]) => `
-            <li${creditClips[title] ? ` data-credit-clip="${import.meta.env.BASE_URL}guestbook-clips/${creditClips[title]}.mp4"` : ''}>
-              <div class="guestbook-credit-row"><strong>${title}</strong><time datetime="${date}">${date.replaceAll('-', '.')}</time></div>
+            <li>
+              <div class="guestbook-credit-row"><strong${creditClips[title] ? ` data-credit-clip="${creditClips[title]}"` : ''}>${title}</strong><time datetime="${date}">${date.replaceAll('-', '.')}</time></div>
               ${memory ? `<p class="guestbook-game-memory">${memory}</p>` : ''}
             </li>
           `).join('')}
